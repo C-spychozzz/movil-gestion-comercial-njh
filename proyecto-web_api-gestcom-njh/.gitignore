@@ -1,0 +1,12 @@
+# Visual Studio y archivos generados por .NET
+.vs/
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+
+# Bases de datos y configuración local
+*.mdf
+*.ldf
+appsettings.Local.json

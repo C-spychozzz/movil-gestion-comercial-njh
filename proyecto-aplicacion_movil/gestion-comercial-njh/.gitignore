@@ -1,0 +1,15 @@
+# Android Studio, Gradle y salidas de compilación
+.idea/
+*.iml
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Configuración y claves locales
+local.properties
+google-services.json
+*.jks
+*.keystore
