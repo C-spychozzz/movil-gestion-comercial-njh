@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/NjhBody">
+    <TextView style="@style/NjhText" android:text="@string/coordinates_help" />
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/latitude_field"
+        style="@style/NjhField" android:hint="@string/store_latitude">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/latitude"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="numberDecimal|numberSigned" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/longitude_field"
+        style="@style/NjhField" android:hint="@string/store_longitude">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/longitude"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="numberDecimal|numberSigned" />
+    </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>

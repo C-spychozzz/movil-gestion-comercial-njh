@@ -1,0 +1,43 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <com.google.android.material.button.MaterialButton android:id="@+id/export_pdf"
+            style="@style/NjhAction" android:text="@string/report_open_pdf" />
+        <TextView style="@style/NjhHeading" android:text="@string/reports" />
+        <RadioGroup android:id="@+id/mode" style="@style/NjhBody" android:padding="0dp">
+            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/report_stock"
+                style="@style/NjhText" android:minHeight="@dimen/touch" android:text="@string/confirmed_stock" />
+            <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/report_movements"
+                style="@style/NjhText" android:minHeight="@dimen/touch" android:text="@string/confirmed_movements" />
+        </RadioGroup>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/product_box" style="@style/NjhField"
+            android:hint="@string/product" app:endIconMode="dropdown_menu">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/product"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="none" tools:text="@string/all_products" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <LinearLayout android:id="@+id/period" style="@style/NjhBody" android:padding="0dp">
+            <TextView style="@style/NjhSection" android:text="@string/period_utc" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/from" style="@style/NjhSecondary"
+                android:text="@string/from_date" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/to" style="@style/NjhSecondary"
+                android:text="@string/to_date" />
+            <TextView android:id="@+id/filter_error" style="@style/NjhNotice" android:visibility="gone" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/apply" style="@style/NjhAction"
+            android:text="@string/query" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/clear" style="@style/NjhSecondary"
+            android:text="@string/clear_filters" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progress"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:indeterminate="true" android:visibility="gone" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <LinearLayout android:id="@+id/rows" style="@style/NjhBody" android:padding="0dp">
+            <TextView style="@style/NjhText" android:visibility="gone" tools:visibility="visible"
+                tools:text="@string/preview_product" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/more" style="@style/NjhSecondary"
+            android:visibility="gone" android:text="@string/more_results" />
+    </LinearLayout>
+</ScrollView>

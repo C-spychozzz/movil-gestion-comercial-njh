@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhBody" android:paddingTop="@dimen/gap" android:paddingBottom="@dimen/gap">
+    <TextView android:id="@+id/step" style="@style/NjhText" android:accessibilityLiveRegion="polite"
+        tools:text="@string/first_step" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progress"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:max="5" tools:progress="1" />
+</LinearLayout>

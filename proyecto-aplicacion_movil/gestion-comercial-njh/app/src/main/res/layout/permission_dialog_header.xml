@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/NjhBody" android:orientation="horizontal" android:gravity="center_vertical"
+    android:layoutDirection="ltr" android:paddingTop="@dimen/gap" android:paddingBottom="0dp">
+    <TextView android:id="@+id/title" style="@style/NjhSection" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_marginEnd="@dimen/gap"
+        android:accessibilityHeading="true" android:text="@string/choose_permissions" />
+    <ImageButton android:id="@+id/select_all" android:layout_width="@dimen/touch" android:layout_height="@dimen/touch"
+        android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/njh_select_all"
+        android:contentDescription="@string/select_all_permissions" />
+    <ImageButton android:id="@+id/clear_selection" android:layout_width="@dimen/touch" android:layout_height="@dimen/touch"
+        android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/njh_clear_selection"
+        android:contentDescription="@string/clear_permission_selection" />
+    <ImageButton android:id="@+id/invert_selection" android:layout_width="@dimen/touch" android:layout_height="@dimen/touch"
+        android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/njh_invert_selection"
+        android:contentDescription="@string/invert_permission_selection" />
+</LinearLayout>

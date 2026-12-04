@@ -1,0 +1,18 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView style="@style/NjhHeading" android:text="@string/manage_catalog" />
+        <TextView style="@style/NjhSection" android:text="@string/categories" />
+        <LinearLayout android:id="@+id/categories" style="@style/NjhBody" android:padding="0dp" />
+        <TextView android:id="@+id/attributes_title" style="@style/NjhSection" android:text="@string/attributes" />
+        <LinearLayout android:id="@+id/attributes" style="@style/NjhBody" android:padding="0dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/new_attribute" style="@style/NjhSecondary"
+            android:text="@string/new_attribute" />
+        <TextView android:id="@+id/inactive_title" style="@style/NjhSection" android:text="@string/inactive_products" />
+        <LinearLayout android:id="@+id/inactive" style="@style/NjhBody" android:padding="0dp" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" tools:visibility="visible"
+            tools:text="@string/empty_catalog" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/NjhSecondary"
+            android:text="@string/retry" android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

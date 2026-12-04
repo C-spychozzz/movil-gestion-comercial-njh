@@ -1,0 +1,27 @@
+<resources>
+    <color name="launcher_canvas">#F5F3EF</color>
+    <color name="logo_navy">#0A2A4B</color>
+    <color name="logo_red">#CD4E38</color>
+    <color name="logo_gold">#C08226</color>
+    <color name="njh_surface">#F5F3EF</color>
+    <color name="njh_panel">#FFFEFB</color>
+    <color name="njh_high">#EBE9E4</color>
+    <color name="njh_primary">#4F6982</color>
+    <color name="njh_primary_pressed">#435C73</color>
+    <color name="njh_on_primary">#FFFFFF</color>
+    <color name="njh_selection">#E2E8ED</color>
+    <color name="njh_ink">#242A29</color>
+    <color name="njh_muted">#52605B</color>
+    <color name="njh_stock">#E1E9E3</color>
+    <color name="njh_on_stock">#27453D</color>
+    <color name="njh_amber">#79531E</color>
+    <color name="njh_warning">#F7E9CD</color>
+    <color name="njh_on_warning">#644619</color>
+    <color name="njh_error">#9B433A</color>
+    <color name="njh_error_container">#F5E2DD</color>
+    <color name="njh_on_error_container">#833930</color>
+    <color name="njh_success">#E1ECD9</color>
+    <color name="njh_on_success">#385835</color>
+    <color name="njh_outline">#747870</color>
+    <color name="njh_line">#D9D8D0</color>
+</resources>

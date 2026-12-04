@@ -1,0 +1,9 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView android:id="@+id/title" style="@style/NjhHeading" tools:text="@string/dashboard" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" tools:text="@string/inventory_summary" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/inventory" style="@style/NjhAction"
+            android:text="@string/view_inventory" />
+    </LinearLayout>
+</ScrollView>

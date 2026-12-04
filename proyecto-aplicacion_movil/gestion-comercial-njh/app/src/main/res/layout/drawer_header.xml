@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhBody" tools:context=".MainActivity" android:background="?attr/colorSurfaceContainer">
+    <include android:id="@+id/brand" layout="@layout/drawer_brand_signature" />
+    <TextView android:id="@+id/role" style="@style/NjhText" tools:text="@string/preview_owner" />
+    <TextView android:id="@+id/offline" style="@style/NjhNotice" android:text="@string/offline" android:visibility="gone" />
+</LinearLayout>

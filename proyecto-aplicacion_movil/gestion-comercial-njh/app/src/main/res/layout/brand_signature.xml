@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:gravity="center" android:orientation="vertical" android:visibility="gone">
+    <ImageView android:id="@+id/mark" android:layout_width="@dimen/brand" android:layout_height="@dimen/brand"
+        android:layout_marginBottom="@dimen/gap" android:importantForAccessibility="no" android:scaleType="fitCenter" />
+    <TextView android:id="@+id/business_name" style="@style/NjhText" android:gravity="center" android:fontFamily="@font/playfair"
+        android:fontVariationSettings="'wght' 600" android:letterSpacing="0.04"
+        android:textSize="@dimen/signature_center" android:textColor="?attr/colorOnSurface" />
+</LinearLayout>

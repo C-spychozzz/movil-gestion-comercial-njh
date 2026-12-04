@@ -5,10 +5,20 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>api_gestion_comercial_njh</RootNamespace>
+    <UserSecretsId>gestion-comercial-njh-api</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" PrivateAssets="all" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.4.1" />
+    <ProjectReference Include="../Inventario.Infrastructure/Inventario.Infrastructure.csproj" />
+    <ProjectReference Include="../Inventario.Application/Inventario.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <PackageReference Include="Google.Apis.Auth" Version="1.78.0" />
   </ItemGroup>
 
 </Project>

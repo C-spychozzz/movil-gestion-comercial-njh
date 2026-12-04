@@ -1,0 +1,19 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView style="@style/NjhHeading" android:text="@string/roles" />
+        <TextView style="@style/NjhText" android:text="@string/required_fields" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/role_field"
+            style="@style/NjhField" android:hint="@string/role_name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/role_name"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="text|textNoSuggestions" android:maxLength="35" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/add" style="@style/NjhSecondary"
+            android:layout_marginTop="@dimen/section" android:text="@string/add_role" />
+        <LinearLayout android:id="@+id/role_permissions" style="@style/NjhBody" android:padding="0dp" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/submit" style="@style/NjhAction"
+            android:text="@string/next_step" />
+    </LinearLayout>
+</ScrollView>
