@@ -1,0 +1,37 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/NjhBody" android:layout_height="match_parent" android:focusableInTouchMode="true"
+    android:background="?attr/colorSurface">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/NjhField" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_marginTop="0dp" android:hint="@string/search_location"
+            app:startIconDrawable="@drawable/njh_search">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/search"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+                android:singleLine="true" android:inputType="textPostalAddress" android:completionThreshold="3" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <ImageButton android:id="@+id/current_location" android:layout_width="@dimen/touch"
+            android:layout_height="@dimen/touch" android:layout_marginStart="@dimen/gap"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/njh_my_location" android:contentDescription="@string/my_location"
+            android:tooltipText="@string/my_location" />
+    </LinearLayout>
+    <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+    <FrameLayout android:id="@+id/map_container" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="@dimen/gap" />
+    <TextView style="@style/NjhText" android:text="@string/map_attribution" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/manual_coordinates"
+        style="@style/NjhSecondary" android:text="@string/manual_coordinates" android:visibility="gone" />
+    <LinearLayout android:id="@+id/location_actions" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="end|center_vertical">
+        <com.google.android.material.button.MaterialButton android:id="@+id/cancel"
+            style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minHeight="@dimen/touch" android:text="@string/cancel" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/save"
+            style="@style/Widget.Material3.Button" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minHeight="@dimen/touch"
+            android:layout_marginStart="@dimen/gap" android:text="@string/save" />
+    </LinearLayout>
+</LinearLayout>

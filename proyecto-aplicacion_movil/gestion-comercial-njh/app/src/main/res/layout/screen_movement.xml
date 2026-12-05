@@ -1,0 +1,29 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools" style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView android:id="@+id/name" style="@style/NjhHeading" tools:text="@string/preview_product" />
+        <TextView android:id="@+id/sku" style="@style/NjhText" tools:text="@string/preview_sku" />
+        <TextView android:id="@+id/reference" style="@style/NjhNotice" android:visibility="gone" />
+        <TextView style="@style/NjhText" android:text="@string/required_fields" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/concept_field" style="@style/NjhDropdown"
+            android:hint="@string/concept">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/concept"
+                style="@style/NjhDropdownInput" android:saveEnabled="false"
+                tools:text="@string/sale_out" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/quantity_box" style="@style/NjhField"
+            android:hint="@string/quantity" app:helperText="@string/stock_checked_later">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/quantity"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/reason_box" style="@style/NjhField"
+            android:hint="@string/reason" android:visibility="gone">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/reason"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="top|start" android:minLines="2" android:maxLines="5" android:maxLength="500"
+                android:inputType="textCapSentences|textMultiLine" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/submit" style="@style/NjhAction" android:text="@string/register_movement" />
+    </LinearLayout>
+</ScrollView>

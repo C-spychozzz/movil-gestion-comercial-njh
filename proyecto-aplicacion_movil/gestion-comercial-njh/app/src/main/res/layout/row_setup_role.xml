@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="top" android:baselineAligned="true">
+    <TextView android:id="@+id/name" style="@style/NjhSection" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_marginTop="0dp" tools:text="ADMINISTRADOR" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/permissions"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:minHeight="@dimen/touch" android:layout_marginStart="@dimen/gap"
+        android:text="@string/view_permissions" />
+</LinearLayout>

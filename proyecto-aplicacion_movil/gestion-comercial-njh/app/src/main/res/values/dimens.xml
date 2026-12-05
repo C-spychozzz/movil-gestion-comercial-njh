@@ -1,0 +1,26 @@
+<resources>
+    <dimen name="page">16dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="stock_padding">20dp</dimen>
+    <dimen name="gap">8dp</dimen>
+    <dimen name="section">24dp</dimen>
+    <dimen name="touch">48dp</dimen>
+    <dimen name="action">56dp</dimen>
+    <dimen name="brand">88dp</dimen>
+    <dimen name="brand_large">168dp</dimen>
+    <dimen name="login_brand_width">224dp</dimen>
+    <dimen name="login_brand_height">132dp</dimen>
+    <dimen name="drawer">280dp</dimen>
+    <dimen name="catalog_detail_min_width">1008dp</dimen>
+    <dimen name="radius">16dp</dimen>
+    <dimen name="radius_stock">20dp</dimen>
+    <dimen name="round_action">28dp</dimen>
+    <dimen name="title_size">28sp</dimen>
+    <dimen name="body_size">16sp</dimen>
+    <dimen name="stock_size">36sp</dimen>
+    <dimen name="stock_icon">32dp</dimen>
+    <dimen name="store_map_height">320dp</dimen>
+    <dimen name="signature_top">12sp</dimen>
+    <dimen name="signature_center">24sp</dimen>
+    <dimen name="signature_bottom">10sp</dimen>
+</resources>

@@ -1,0 +1,18 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView android:id="@+id/business" style="@style/NjhHeading" tools:text="@string/brand_name" />
+        <TextView android:id="@+id/address" style="@style/NjhText" tools:text="@string/address" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/directions" style="@style/NjhSecondary"
+            android:text="@string/store_directions" android:visibility="gone" tools:visibility="visible" />
+        <TextView android:id="@+id/directions_status" style="@style/NjhNotice" android:visibility="gone" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" tools:text="@string/map_loading" />
+        <ViewStub android:id="@+id/map_stub" android:layout_width="match_parent" android:layout_height="@dimen/store_map_height"
+            android:layout_marginTop="@dimen/gap" android:layout="@layout/store_map_view" />
+        <ImageView android:layout_width="match_parent" android:layout_height="@dimen/store_map_height"
+            android:layout_marginTop="@dimen/gap" android:padding="@dimen/page"
+            android:background="@drawable/njh_stock_panel" android:importantForAccessibility="no"
+            android:visibility="gone" tools:visibility="visible" tools:src="@drawable/njh_settings" />
+        <TextView android:id="@+id/attribution" style="@style/NjhText" android:text="@string/map_attribution" />
+    </LinearLayout>
+</ScrollView>

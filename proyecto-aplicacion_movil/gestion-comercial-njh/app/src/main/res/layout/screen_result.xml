@@ -1,0 +1,21 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools" style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <com.google.android.material.card.MaterialCardView android:id="@+id/card" android:layout_width="match_parent"
+            android:layout_height="wrap_content" app:cardBackgroundColor="?attr/colorTertiaryContainer"
+            app:cardCornerRadius="@dimen/radius" app:cardElevation="0dp" app:strokeWidth="0dp">
+            <LinearLayout style="@style/NjhBody">
+                <TextView android:id="@+id/state" style="@style/NjhSection" android:layout_marginTop="0dp"
+                    android:accessibilityLiveRegion="polite" android:drawablePadding="@dimen/gap"
+                    tools:text="@string/pending_send" tools:drawableStart="@drawable/njh_save" />
+                <TextView android:id="@+id/movement" style="@style/NjhText" tools:text="@string/preview_result" />
+                <TextView android:id="@+id/message" style="@style/NjhText" tools:text="@string/pending_help" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/NjhAction"
+            android:text="@string/retry_online" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/correct" style="@style/NjhAction"
+            android:text="@string/new_movement" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/NjhSecondary" android:text="@string/back_product" />
+    </LinearLayout>
+</ScrollView>

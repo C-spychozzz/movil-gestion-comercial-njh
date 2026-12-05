@@ -1,0 +1,11 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item android:id="@+id/dashboard" android:icon="@drawable/njh_dashboard" android:title="@string/dashboard" />
+        <item android:id="@+id/sales" android:icon="@drawable/njh_outbound" android:title="@string/sales" />
+        <item android:id="@+id/inventory" android:icon="@drawable/njh_inventory_2" android:title="@string/inventory" />
+        <item android:id="@+id/reports" android:icon="@drawable/njh_bar_chart" android:title="@string/reports" />
+        <item android:id="@+id/users" android:icon="@drawable/njh_group" android:title="@string/users" />
+        <item android:id="@+id/audit" android:icon="@drawable/njh_fact_check" android:title="@string/audit" />
+        <item android:id="@+id/settings" android:icon="@drawable/njh_settings" android:title="@string/settings" />
+    </group>
+</menu>

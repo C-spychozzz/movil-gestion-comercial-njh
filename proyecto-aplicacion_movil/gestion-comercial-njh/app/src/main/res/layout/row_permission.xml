@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/heading" style="@style/NjhSection" tools:text="@string/administrator" />
+    <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/check" style="@style/NjhText"
+        android:minHeight="@dimen/touch" tools:text="@string/confirmed_stock" />
+</LinearLayout>

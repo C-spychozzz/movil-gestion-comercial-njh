@@ -1,0 +1,11 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody" android:gravity="center_vertical">
+        <TextView android:id="@+id/title" style="@style/NjhHeading" tools:text="@string/pending_account" />
+        <TextView android:id="@+id/message" style="@style/NjhText" tools:text="@string/validate_online" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/NjhAction" android:text="@string/retry" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/resume" style="@style/NjhSecondary"
+            android:text="@string/resume_owner" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/logout" style="@style/NjhSecondary" android:text="@string/logout" />
+    </LinearLayout>
+</ScrollView>

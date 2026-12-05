@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" style="@style/NjhBody" tools:context=".MainActivity">
+    <TextView style="@style/NjhText" android:text="@string/required_fields" />
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/name_field" style="@style/NjhField" android:hint="@string/name">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/name" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:inputType="textCapSentences" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/type_field" style="@style/NjhDropdown"
+        android:hint="@string/data_type">
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/type"
+            style="@style/NjhDropdownInput"
+            tools:text="@string/type_text" />
+    </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>

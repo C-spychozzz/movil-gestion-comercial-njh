@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/NjhBody" android:padding="0dp" android:layout_marginTop="@dimen/gap">
+    <TextView android:id="@+id/day" style="@style/NjhText" android:accessibilityHeading="true" />
+    <TextView android:id="@+id/entries_label" style="@style/NjhText" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/entries"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:max="1000"
+        android:importantForAccessibility="no" app:indicatorColor="?attr/colorPrimary" />
+    <TextView android:id="@+id/sales_label" style="@style/NjhText" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/sales"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:max="1000"
+        android:importantForAccessibility="no" app:indicatorColor="?attr/colorTertiary" />
+</LinearLayout>

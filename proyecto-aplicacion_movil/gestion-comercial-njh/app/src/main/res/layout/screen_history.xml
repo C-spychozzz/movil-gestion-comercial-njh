@@ -1,0 +1,21 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto" style="@style/NjhBody"
+    android:layout_height="match_parent" tools:context=".MainActivity">
+        <TextView android:id="@+id/name" style="@style/NjhHeading" tools:text="@string/preview_product" />
+        <TextView android:id="@+id/stock" style="@style/NjhText" tools:text="@string/preview_stock" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progress"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:indeterminate="true" android:visibility="gone" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rows" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+            tools:listitem="@layout/row_movement" tools:itemCount="3" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center_horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/NjhSecondary"
+                android:layout_width="wrap_content" android:text="@string/retry" android:visibility="gone"
+                android:gravity="center" app:iconGravity="textStart" app:icon="@drawable/njh_cloud_sync" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/more" style="@style/NjhSecondary"
+                android:layout_width="wrap_content" android:text="@string/more_movements" android:visibility="gone" />
+        </LinearLayout>
+</LinearLayout>

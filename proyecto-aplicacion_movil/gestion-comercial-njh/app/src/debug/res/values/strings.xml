@@ -1,0 +1,6 @@
+<resources>
+    <string name="offline">Servicio no disponible</string>
+    <string name="online_required">No podemos cargar estos datos. Vuelve a intentarlo.</string>
+    <string name="validate_online">No pudimos verificar tu acceso. Vuelve a intentarlo.</string>
+    <string name="retry_online">Reintentar</string>
+</resources>

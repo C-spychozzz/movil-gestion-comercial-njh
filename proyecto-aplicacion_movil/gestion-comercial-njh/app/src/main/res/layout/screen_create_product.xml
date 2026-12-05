@@ -1,0 +1,31 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools" style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView style="@style/NjhText" android:text="@string/required_fields" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/category_field" style="@style/NjhDropdown" android:hint="@string/category">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/category"
+                style="@style/NjhDropdownInput" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/sku_field" style="@style/NjhField" android:hint="@string/sku">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/sku" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:inputType="textCapCharacters" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/name_field" style="@style/NjhField" android:hint="@string/name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/name" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:inputType="textCapSentences" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/price_field" style="@style/NjhField" android:hint="@string/price">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/price" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:inputType="numberDecimal" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout style="@style/NjhField"
+            android:hint="@string/min_stock" app:helperText="@string/min_stock_help">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/minimum" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <LinearLayout android:id="@+id/attributes" style="@style/NjhBody" android:padding="0dp" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/submit" style="@style/NjhAction" android:text="@string/save" />
+    </LinearLayout>
+</ScrollView>

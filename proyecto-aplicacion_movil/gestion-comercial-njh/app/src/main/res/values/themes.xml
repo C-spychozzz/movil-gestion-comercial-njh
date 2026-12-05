@@ -1,9 +1,96 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.Gestioncomercialnjh" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<resources>
+    <style name="Theme.Gestioncomercialnjh" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/njh_surface</item>
+        <item name="colorSurface">@color/njh_surface</item>
+        <item name="colorSurfaceContainer">@color/njh_panel</item>
+        <item name="colorSurfaceContainerHigh">@color/njh_high</item>
+        <item name="colorPrimary">@color/njh_primary</item>
+        <item name="colorOnPrimary">@color/njh_on_primary</item>
+        <item name="colorPrimaryContainer">@color/njh_selection</item>
+        <item name="colorOnPrimaryContainer">@color/njh_ink</item>
+        <item name="colorOnSurface">@color/njh_ink</item>
+        <item name="colorOnSurfaceVariant">@color/njh_muted</item>
+        <item name="colorTertiary">@color/njh_amber</item>
+        <item name="colorTertiaryContainer">@color/njh_warning</item>
+        <item name="colorOnTertiaryContainer">@color/njh_on_warning</item>
+        <item name="colorError">@color/njh_error</item>
+        <item name="colorErrorContainer">@color/njh_error_container</item>
+        <item name="colorOnErrorContainer">@color/njh_on_error_container</item>
+        <item name="colorOutline">@color/njh_outline</item>
+        <item name="colorOutlineVariant">@color/njh_line</item>
     </style>
-
-    <style name="Theme.Gestioncomercialnjh" parent="Base.Theme.Gestioncomercialnjh" />
+    <style name="NjhBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">@dimen/page</item>
+    </style>
+    <style name="NjhScroll">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">?attr/colorSurface</item>
+        <item name="android:fillViewport">true</item>
+    </style>
+    <style name="NjhText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyMedium</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+    <style name="NjhHeading" parent="NjhText">
+        <item name="android:textAppearance">?attr/textAppearanceHeadlineSmall</item>
+        <item name="android:textSize">@dimen/title_size</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:layout_marginTop">@dimen/section</item>
+        <item name="android:layout_marginBottom">@dimen/gap</item>
+    </style>
+    <style name="NjhSection" parent="NjhHeading">
+        <item name="android:textSize">@dimen/body_size</item>
+    </style>
+    <style name="NjhAction" parent="Widget.Material3.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/action</item>
+        <item name="android:layout_marginTop">@dimen/gap</item>
+        <item name="cornerRadius">@dimen/round_action</item>
+    </style>
+    <style name="NjhSecondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/touch</item>
+        <item name="android:layout_marginTop">@dimen/gap</item>
+    </style>
+    <style name="NjhField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/gap</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainer</item>
+    </style>
+    <style name="NjhDropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/gap</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainer</item>
+    </style>
+    <style name="NjhDropdownInput">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:inputType">none</item>
+    </style>
+    <style name="NjhBar" parent="Widget.Material3.Toolbar">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">?attr/colorSurfaceContainer</item>
+        <item name="android:minHeight">@dimen/action</item>
+    </style>
+    <style name="NjhNotice" parent="NjhText">
+        <item name="android:layout_marginTop">@dimen/gap</item>
+        <item name="android:padding">@dimen/card_padding</item>
+        <item name="android:background">@drawable/njh_notice</item>
+        <item name="android:textColor">?attr/colorOnTertiaryContainer</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+    </style>
 </resources>
