@@ -1,9 +1,11 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto" style="@style/NjhScroll">
     <LinearLayout style="@style/NjhBody">
-        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <TextView android:id="@+id/status" style="@style/NjhText"
+            android:accessibilityLiveRegion="polite" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/reload"
-            style="@style/NjhAction" android:text="@string/retry_online" android:visibility="gone" />
+            style="@style/NjhSecondary" android:text="@string/retry_online"
+            app:icon="@drawable/njh_cloud_sync" android:visibility="gone" />
         <LinearLayout android:id="@+id/form" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical">
             <TextView style="@style/NjhHeading" android:text="@string/sale_new" />
@@ -11,7 +13,7 @@
             <com.google.android.material.textfield.TextInputLayout android:id="@+id/product_field"
                 style="@style/NjhDropdown" android:hint="@string/sale_product">
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/product"
-                    android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
+                    style="@style/NjhDropdownInput" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout android:id="@+id/quantity_field"
                 style="@style/NjhField" android:hint="@string/sale_quantity">
@@ -27,11 +29,12 @@
             <com.google.android.material.textfield.TextInputLayout android:id="@+id/payment_field"
                 style="@style/NjhDropdown" android:hint="@string/sale_payment">
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/payment"
-                    android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
+                    style="@style/NjhDropdownInput" />
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
         <TextView android:id="@+id/receipt" style="@style/NjhHeading" android:visibility="gone" />
-        <TextView android:id="@+id/beta_status" style="@style/NjhNotice" android:visibility="gone" />
+        <TextView android:id="@+id/beta_status" style="@style/NjhText"
+            android:accessibilityLiveRegion="polite" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/beta_pdf"
             style="@style/NjhAction" android:text="@string/sale_beta_pdf" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/beta_send"

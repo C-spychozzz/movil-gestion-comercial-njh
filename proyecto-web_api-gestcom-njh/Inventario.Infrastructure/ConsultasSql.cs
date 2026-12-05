@@ -27,9 +27,13 @@ public sealed partial class InventarioSql
             .OrderByDescending(x => x.Movimiento.FechaHoraUtc).ThenByDescending(x => x.Movimiento.IdKardex)
             .Take(5).ToArrayAsync(ct) : [];
         bool mostrarValor = acceso.Permisos.Contains(Permisos.Catalogo);
-        var desde = DateTime.UtcNow.Date.AddDays(-6);
-        var actividad = consultar ? await movimientos.Where(x => x.Movimiento.FechaHoraUtc >= desde)
-            .GroupBy(x => x.Movimiento.FechaHoraUtc.Date).Select(g => new
+        const int horaPeru = -5;
+        var primerDia = DateTime.UtcNow.AddHours(horaPeru).Date.AddDays(-6);
+        var desde = primerDia.AddHours(-horaPeru);
+        var hasta = desde.AddDays(7);
+        var actividad = consultar ? await movimientos.Where(x => x.Movimiento.FechaHoraUtc >= desde &&
+                x.Movimiento.FechaHoraUtc < hasta)
+            .GroupBy(x => x.Movimiento.FechaHoraUtc.AddHours(horaPeru).Date).Select(g => new
             {
                 dia = g.Key,
                 entradas = g.Sum(x => x.Tipo == "ENTRADA" ? (long)x.Movimiento.Cantidad : 0L),
@@ -39,11 +43,29 @@ public sealed partial class InventarioSql
                         ? x.Precio * x.Movimiento.Cantidad : 0m)
                     : (decimal?)null
             }).OrderBy(x => x.dia).ToArrayAsync(ct) : [];
-        decimal? totalVentasRegistradas = consultar && mostrarValor
+        var ventasDiarias = consultar && mostrarValor
             ? await db.Set<Venta>().Where(v => v.EstadoVenta == "REGISTRADA" && v.FechaHoraVenta >= desde &&
-                (todos || v.IdUsuario == acceso.IdUsuario)).SumAsync(v => (decimal?)v.Total, ct)
+                v.FechaHoraVenta < hasta && (todos || v.IdUsuario == acceso.IdUsuario))
+                .GroupBy(v => v.FechaHoraVenta.AddHours(horaPeru).Date)
+                .Select(g => new { dia = g.Key, total = g.Sum(v => v.Total), cantidad = g.Count() })
+                .ToDictionaryAsync(x => x.dia, ct)
             : null;
-        return new(200, new { existencias, consultaMovimientos = consultar, actividad, totalVentasRegistradas,
+        var periodos = Enumerable.Range(0, 7).Select(i => primerDia.AddDays(i)).ToArray();
+        var porDia = actividad.ToDictionary(x => x.dia);
+        var serieActividad = consultar ? periodos.Select(dia =>
+        {
+            var fila = porDia.GetValueOrDefault(dia);
+            return new { dia, entradas = fila?.entradas ?? 0, ventas = fila?.ventas ?? 0,
+                valorEstimado = mostrarValor ? fila?.valorEstimado ?? 0m : (decimal?)null };
+        }).ToArray() : [];
+        var serieVentas = ventasDiarias is null ? null : periodos.Select(dia =>
+        {
+            var fila = ventasDiarias.GetValueOrDefault(dia);
+            return new { dia, total = fila?.total ?? 0m, cantidad = fila?.cantidad ?? 0 };
+        }).ToArray();
+        decimal? totalVentasRegistradas = ventasDiarias?.Values.Sum(fila => fila.total);
+        return new(200, new { existencias, consultaMovimientos = consultar, actividad = serieActividad, zonaHoraria = "America/Lima",
+            ventasDiarias = serieVentas, totalVentasRegistradas,
             consultaValorVentas = consultar && mostrarValor, movimientos = recientes.Select(ProyectarMovimiento) });
     }
 

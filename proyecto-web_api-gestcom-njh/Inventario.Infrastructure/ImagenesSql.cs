@@ -44,7 +44,8 @@ namespace Inventario.Infrastructure;
             i.IdImagen == imagen && i.Estado == "CONFIRMADA" &&
             db.Set<Producto>().Any(p => p.IdProducto == producto && p.EstaActivo), ct);
         if (fila is null) return null;
-        var url = await imagenStorage.Firmar(fila.Bucket, fila.RutaObjeto, ct);
+        var (bucket, ruta) = imagenStorage.Ubicacion(fila.ReferenciaStorage);
+        var url = await imagenStorage.Firmar(bucket, ruta, ct);
         await tx.CommitAsync(ct);
         return url;
     }
@@ -79,7 +80,8 @@ namespace Inventario.Infrastructure;
                     (i.Estado == "CONFIRMADA" || i.Estado == "CARGA_PENDIENTE"), ct) >= 8)
                     return Respuesta.Error(409, "LIMITE_IMAGENES");
                 var fila = new ProductoImagen(0, producto, acceso.IdUsuario, carga, hash,
-                    "CARGA_PENDIENTE", DateTime.UtcNow, bucket, $"productos/{producto}/{carga:D}");
+                    "CARGA_PENDIENTE", DateTime.UtcNow,
+                    imagenStorage.Referencia(bucket, $"productos/{producto}/{carga:D}"));
                 db.Add(fila);
                 await db.SaveChangesAsync(ct);
                 id = fila.IdImagen;
@@ -92,8 +94,9 @@ namespace Inventario.Infrastructure;
         var i = await db.Set<ProductoImagen>().SingleAsync(i => i.IdImagen == id, ct);
         if (i.Estado == "CONFIRMADA") return new(200, new { i.IdImagen, i.IdCarga });
         if (i.Estado != "CARGA_PENDIENTE") return Respuesta.Error(409, "CARGA_CERRADA");
-        var enviado = await imagenStorage.Subir(i.Bucket, i.RutaObjeto, contenido, tipo, ct);
-        if (!enviado && await imagenStorage.Huella(i.Bucket, i.RutaObjeto, ct) != hash)
+        var (bucketObjeto, ruta) = imagenStorage.Ubicacion(i.ReferenciaStorage);
+        var enviado = await imagenStorage.Subir(bucketObjeto, ruta, contenido, tipo, ct);
+        if (!enviado && await imagenStorage.Huella(bucketObjeto, ruta, ct) != hash)
             return Respuesta.Error(409, "OBJETO_DISTINTO");
         db.Entry(i).CurrentValues.SetValues(i with { Estado = "CONFIRMADA", ActualizadaEnUtc = DateTime.UtcNow });
         Auditar(acceso.IdUsuario, "CARGAR_IMAGEN", "PRODUCTO_IMAGEN", id.ToString());
@@ -158,8 +161,9 @@ namespace Inventario.Infrastructure;
         {
             bool abandono = i.Estado == "CARGA_PENDIENTE" && i.ActualizadaEnUtc < vencimiento;
             if (!abandono && i.Estado != "RETIRO_PENDIENTE") return;
-            if (!abandono || await imagenStorage.Huella(i.Bucket, i.RutaObjeto, ct) == i.HuellaContenido)
-                await imagenStorage.Borrar(i.Bucket, i.RutaObjeto, ct);
+            var (bucket, ruta) = imagenStorage.Ubicacion(i.ReferenciaStorage);
+            if (!abandono || await imagenStorage.Huella(bucket, ruta, ct) == i.HuellaContenido)
+                await imagenStorage.Borrar(bucket, ruta, ct);
             db.Entry(i).CurrentValues.SetValues(i with { Estado = abandono ? "ABANDONADA" : "RETIRADA", ActualizadaEnUtc = DateTime.UtcNow });
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);

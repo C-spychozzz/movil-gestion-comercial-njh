@@ -162,6 +162,7 @@ final class VistasGestion {
             boolean disponible = e.enLinea && producto != null;
             boolean leer = disponible && e.permite("IMAGEN.CONSULTAR");
             boolean cargar = disponible && e.permite("IMAGEN.CARGAR");
+            boolean seleccionada = cargar && e.cargaImagen != null;
             b.name.setText(producto == null ? "" : producto.nombre);
             b.images.removeAllViews();
             if (leer && e.imagenes != null) {
@@ -171,16 +172,18 @@ final class VistasGestion {
             }
             visible(b.preview, leer && e.imagenVisible != null);
             b.preview.setImageBitmap(leer ? e.imagenVisible : null);
-            visible(b.pick, cargar && e.cargaDatos == null);
-            visible(b.upload, cargar && e.cargaDatos != null);
+            visible(b.pick, cargar && !seleccionada);
+            visible(b.uploadPreview, seleccionada);
+            b.uploadPreview.setImageBitmap(seleccionada ? e.cargaImagen.vistaPrevia : null);
+            visible(b.upload, seleccionada);
             visible(b.remove, leer && e.permite("IMAGEN.RETIRAR") && e.imagenSeleccionada > 0);
             visible(b.refresh, leer && !e.ocupado && (e.error != null || e.imagenes == null));
             b.pick.setEnabled(!e.ocupado);
             b.upload.setEnabled(!e.ocupado);
             b.remove.setEnabled(!e.ocupado);
-            b.upload.setText(e.error != null && e.cargaDatos != null ? R.string.retry_online : R.string.upload_image);
+            b.upload.setText(e.error != null && seleccionada ? R.string.retry_online : R.string.upload_image);
             aviso(b.status, !e.enLinea ? R.string.online_required : !disponible ? R.string.no_access :
-                    e.ocupado ? R.string.saving : e.error != null ? error(e.error) : e.cargaDatos != null ?
+                    e.ocupado ? R.string.saving : e.error != null ? error(e.error) : seleccionada ?
                             R.string.selected_image : leer && e.imagenes != null && e.imagenes.isEmpty() ? R.string.no_images : 0);
         }, () -> vm.ir(Pantalla.PRODUCTO));
     }

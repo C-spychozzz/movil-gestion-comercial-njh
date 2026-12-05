@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Inventario.Infrastructure;
 
 public sealed partial class InventarioSql(InventarioDbContext db,
-    IImagenStorage imagenStorage, OpcionesSunatBeta sunatBeta, SunatBetaCliente clienteSunat) : IInventario, IImagenes
+    IImagenStorage imagenStorage, OpcionesSunatBeta sunatBeta, SunatBetaCliente clienteSunat,
+    string? uidPropietario = null) : IInventario, IImagenes
 {
     private const short Activo = 2;
     private const string RolPropietario = "PROPIETARIO";
@@ -70,7 +71,8 @@ public sealed partial class InventarioSql(InventarioDbContext db,
                 Respuesta.Error(403, "PROPIETARIO_YA_REGISTRADO");
         if (await db.Set<Usuario>().AnyAsync(ct))
             return Respuesta.Error(403, "REGISTRO_NO_HABILITADO");
-        if (!identidad.CorreoVerificado || string.IsNullOrWhiteSpace(identidad.Correo))
+        if (!identidad.CorreoVerificado || string.IsNullOrWhiteSpace(identidad.Correo) ||
+            uidPropietario is not null && !string.Equals(uidPropietario, identidad.Uid, StringComparison.Ordinal))
             return Respuesta.Error(403, "CORREO_PROPIETARIO_NO_AUTORIZADO");
         if (entrada.Normalizar() is not { } nombre) return Invalido();
 

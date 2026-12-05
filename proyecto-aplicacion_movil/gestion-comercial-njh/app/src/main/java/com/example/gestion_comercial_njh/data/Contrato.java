@@ -235,11 +235,18 @@ public final class Contrato {
         public long unidades;
     }
     public static class Dashboard {
+        public String zonaHoraria;
         public java.math.BigDecimal totalVentasRegistradas;
         public Existencias existencias;
         public boolean consultaMovimientos, consultaValorVentas;
         public List<Confirmado> movimientos;
         public List<ActividadDiaria> actividad;
+        public List<VentaDiaria> ventasDiarias;
+    }
+    public static class VentaDiaria {
+        public String dia;
+        public BigDecimal total;
+        public int cantidad;
     }
     public static class ActividadDiaria {
         public String dia;

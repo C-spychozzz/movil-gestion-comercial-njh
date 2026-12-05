@@ -27,6 +27,111 @@ using Xunit;
 
 public class PrimerRecorridoTests
 {
+    public static bool EjecutarSunatBeta => Environment.GetEnvironmentVariable("NJH_SUNAT_BETA_EVIDENCIA") is { Length: > 0 };
+
+    [Fact(Skip = "Requiere habilitar explícitamente un envío externo a SUNAT BETA.", SkipUnless = nameof(EjecutarSunatBeta))]
+    public async Task BoletaDemoObtieneCdrDelServicioBeta()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string ruc = "20000000001";
+        var db = $"NJH_Reinicio_Beta_{Guid.NewGuid():N}";
+        string evidencia = Path.Combine(Path.GetFullPath(Environment.GetEnvironmentVariable("NJH_SUNAT_BETA_EVIDENCIA")!), db);
+        Directory.CreateDirectory(evidencia);
+        string pfx = Path.Combine(evidencia, "firma-temporal.pfx");
+        using var rsa = RSA.Create(2048);
+        using var certificado = new CertificateRequest($"CN=NJH laboratorio {ruc}", rsa, HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1).CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(1));
+        string clave = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        {
+            host.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Inventario"] = $@"Server=(localdb)\MSSQLLocalDB;Database={db};Integrated Security=true",
+                ["ModoLocal"] = "false",
+                ["SunatBeta:BaseDePrueba"] = db,
+                ["SunatBeta:RucEmisor"] = ruc,
+                ["SunatBeta:CertificadoPfx"] = pfx,
+                ["SunatBeta:ClavePfx"] = clave,
+                ["Logging:LogLevel:Default"] = "Warning"
+            }));
+            host.ConfigureServices(services =>
+            {
+                services.AddAuthentication("Prueba")
+                    .AddScheme<AuthenticationSchemeOptions, IdentidadPrueba>("Prueba", _ => { });
+                services.AddSingleton<IImagenStorage, AlmacenPrueba>();
+                services.AddHttpClient<SunatBetaCliente>().AddHttpMessageHandler(() => new EvidenciaSunat(evidencia));
+            });
+        });
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<InventarioDbContext>();
+        Assert.Equal(db, context.Database.GetDbConnection().Database);
+        try
+        {
+            await File.WriteAllBytesAsync(pfx, certificado.Export(X509ContentType.Pfx, clave), ct);
+            await context.Database.MigrateAsync(ct);
+            using var cliente = factory.CreateClient();
+            cliente.DefaultRequestHeaders.Add("X-Identidad-Prueba", "propietario");
+            await Post("configuracion/inicial/propietario", new Vinculo("Persona", "Demo"), HttpStatusCode.Created);
+            await Post("configuracion/inicial", new Configuracion("Tienda de prueba",
+                [new SeleccionRol("CONSULTA", [Permisos.Catalogo])], null, null, null, "987654321"), HttpStatusCode.Created);
+            int anterior = RandomNumberGenerator.GetInt32(10_000_000, 99_999_999);
+            await context.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO dbo.SERIE_COMPROBANTE (id_negocio, ambiente_sunat, serie, ultimo_correlativo, esta_activa)
+                SELECT id_negocio, N'BETA', N'B001', {anterior}, 1 FROM dbo.NEGOCIO
+                """, ct);
+            var categoria = await Post("categorias", new NuevaCategoria("Papelería"), HttpStatusCode.Created);
+            var producto = await Post("productos", new NuevoProducto(categoria.GetProperty("idCategoria").GetInt16(),
+                "DEMO-01", "Cuaderno de prueba", 11.80m), HttpStatusCode.Created);
+            long idProducto = producto.GetProperty("idProducto").GetInt64();
+            await Post("movimientos", new NuevoMovimiento(Guid.NewGuid(), idProducto, "ENTRADA_INICIAL", 1, null, null, null),
+                HttpStatusCode.Created);
+            var venta = await Post("ventas", new { claveIdempotencia = Guid.NewGuid(), idMetodoPago = 1,
+                lineas = new[] { new { idProducto, cantidad = 1 } } }, HttpStatusCode.Created);
+            var ruta = $"ventas/{venta.GetProperty("idVenta").GetInt32()}/boleta-beta";
+            var boleta = await Post(ruta, new { }, HttpStatusCode.Created);
+            long idBoleta = boleta.GetProperty("idBoletaVenta").GetInt64();
+            using var resultado = await cliente.PostAsJsonAsync($"/api/v1/{ruta}/{idBoleta}/procesar", new { }, ct);
+            string cuerpo = await resultado.Content.ReadAsStringAsync(ct);
+            await File.WriteAllTextAsync(Path.Combine(evidencia, "resultado-api.json"), cuerpo, ct);
+            var archivos = (AlmacenPrueba)factory.Services.GetRequiredService<IImagenStorage>();
+            foreach (string archivo in archivos.Objetos.Keys)
+                await File.WriteAllBytesAsync(Path.Combine(evidencia, Path.GetFileName(archivo)),
+                    await archivos.Leer(archivos.Bucket, archivo, ct), ct);
+
+            Assert.True(resultado.StatusCode == HttpStatusCode.OK, $"NJH devolvió HTTP {(int)resultado.StatusCode}: {cuerpo}");
+            using var json = JsonDocument.Parse(cuerpo);
+            Assert.Equal("ACEPTADO", json.RootElement.GetProperty("estadoComprobante").GetString());
+            Assert.Equal("0", json.RootElement.GetProperty("codigoRespuestaSunat").GetString());
+            string nombre = $"{ruc}-03-B001-{boleta.GetProperty("correlativo").GetInt64()}";
+            using var cdr = ZipFile.OpenRead(Path.Combine(evidencia, nombre + ".zip"));
+            Assert.NotNull(cdr.GetEntry($"R-{nombre}.xml"));
+
+            async Task<JsonElement> Post(string endpoint, object datos, HttpStatusCode esperado)
+            {
+                using var respuesta = await cliente.PostAsJsonAsync($"/api/v1/{endpoint}", datos, ct);
+                var texto = await respuesta.Content.ReadAsStringAsync(ct);
+                Assert.True(respuesta.StatusCode == esperado, $"{endpoint}: HTTP {(int)respuesta.StatusCode}: {texto}");
+                return JsonSerializer.Deserialize<JsonElement>(texto);
+            }
+        }
+        finally
+        {
+            File.Delete(pfx);
+            await context.Database.EnsureDeletedAsync(CancellationToken.None);
+        }
+    }
+
+    private sealed class EvidenciaSunat(string directorio) : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var respuesta = await base.SendAsync(request, ct);
+            await File.WriteAllTextAsync(Path.Combine(directorio, "respuesta-http-sunat.txt"),
+                $"{DateTimeOffset.UtcNow:O} {request.Method} {request.RequestUri} HTTP {(int)respuesta.StatusCode}", ct);
+            return respuesta;
+        }
+    }
+
     [Fact]
     public async Task AsistenteCatalogoYVentaSonConsistentesConReintentosConcurrentes()
     {
@@ -44,6 +149,7 @@ public class PrimerRecorridoTests
             {
                 ["ConnectionStrings:Inventario"] = $@"Server=(localdb)\MSSQLLocalDB;Database={db};Integrated Security=true",
                 ["DepuracionUsb"] = "true",
+                ["ConfiguracionInicial:UidPropietario"] = "propietario",
                 ["SunatBeta:BaseDePrueba"] = db,
                 ["SunatBeta:RucEmisor"] = "20000000001",
                 ["SunatBeta:CertificadoPfx"] = pfx,
@@ -71,7 +177,17 @@ public class PrimerRecorridoTests
                 INSERT INTO dbo.NEGOCIO (id_negocio, nombre_comercial, latitud, longitud, celular)
                 VALUES (1, N'Tienda anterior', -12.046374, -77.042793, N'987654321')
                 """, ct);
+            await migrador.MigrateAsync("20261204062340_CredencialesLocales", ct);
+            await context.Database.ExecuteSqlRawAsync("""
+                INSERT INTO dbo.REPORTE_PDF (id_usuario, id_solicitud, tipo_reporte, filtros_json, estado,
+                    bucket, ruta_objeto, solicitado_en_utc, generado_en_utc)
+                VALUES (2, NEWID(), N'STOCK', N'{{}}', N'DISPONIBLE',
+                    N'njh-local', N'documentos/reportes/previo.pdf', SYSUTCDATETIME(), SYSUTCDATETIME())
+                """, ct);
             await context.Database.MigrateAsync(ct);
+            Assert.Equal("njh-local/documentos/reportes/previo.pdf", await context.Database.SqlQueryRaw<string>(
+                "SELECT referencia_storage AS Value FROM dbo.REPORTE_PDF WHERE id_usuario = 2").SingleAsync(ct));
+            await context.Database.ExecuteSqlRawAsync("DELETE FROM dbo.REPORTE_PDF WHERE id_usuario = 2", ct);
             Assert.Equal("Cuenta previa", await context.Database.SqlQueryRaw<string>(
                 "SELECT nombre_para_mostrar AS Value FROM dbo.USUARIO WHERE id_usuario = 2 AND nombres IS NULL AND apellidos IS NULL")
                 .SingleAsync(ct));
@@ -92,6 +208,11 @@ public class PrimerRecorridoTests
             await context.Database.ExecuteSqlRawAsync("DELETE FROM dbo.USUARIO WHERE id_usuario = 2", ct);
             estado = await cliente.GetFromJsonAsync<JsonElement>("/api/v1/configuracion/inicial/estado", ct);
             Assert.Equal("REGISTRO_HABILITADO", estado.GetProperty("estado").GetString());
+            cliente.DefaultRequestHeaders.Remove("X-Identidad-Prueba");
+            cliente.DefaultRequestHeaders.Add("X-Identidad-Prueba", "otro-verificado");
+            await Post("configuracion/inicial/propietario", new Vinculo("Otra", "Persona"), HttpStatusCode.Forbidden);
+            cliente.DefaultRequestHeaders.Remove("X-Identidad-Prueba");
+            cliente.DefaultRequestHeaders.Add("X-Identidad-Prueba", "propietario");
             await Post("configuracion/inicial/propietario", new { nombres = "Ana  María", apellidos = "De la Cruz" },
                 HttpStatusCode.BadRequest);
             await Post("configuracion/inicial/propietario", new { nombres = " Ana María ", apellidos = " De la Cruz " },
@@ -196,6 +317,9 @@ public class PrimerRecorridoTests
             var fotos = await cliente.GetFromJsonAsync<JsonElement>($"/api/v1/productos/{id}/imagenes", ct);
             var idImagen = fotos[0].GetProperty("idImagen").GetInt64();
             Assert.StartsWith("https://", fotos[0].GetProperty("url").GetString());
+            Assert.Equal($"https://storage.example.test/storage/v1/object/authenticated/test/productos/{id}/{uuidFoto:D}",
+                await context.Database.SqlQuery<string>(
+                    $"SELECT referencia_storage AS Value FROM dbo.PRODUCTO_IMAGEN WHERE id_imagen = {idImagen}").SingleAsync(ct));
             var catalogoConFoto = await cliente.GetFromJsonAsync<JsonElement>("/api/v1/catalogo", ct);
             Assert.Equal(idImagen, catalogoConFoto.GetProperty("productos")[0].GetProperty("idImagenPrincipal").GetInt64());
             Assert.Equal(HttpStatusCode.OK,
@@ -293,6 +417,15 @@ public class PrimerRecorridoTests
             Assert.Equal(3m, venta.GetProperty("lineas")[0].GetProperty("precioUnitarioVenta").GetDecimal());
             var registroVentas = await cliente.GetFromJsonAsync<JsonElement>("/api/v1/dashboard", ct);
             Assert.Equal(6m, registroVentas.GetProperty("totalVentasRegistradas").GetDecimal());
+            Assert.Equal("America/Lima", registroVentas.GetProperty("zonaHoraria").GetString());
+            var serieVentas = registroVentas.GetProperty("ventasDiarias").EnumerateArray().ToArray();
+            Assert.Equal(7, serieVentas.Length);
+            Assert.Equal(7, registroVentas.GetProperty("actividad").GetArrayLength());
+            var diaVenta = Assert.Single(serieVentas, dia => dia.GetProperty("cantidad").GetInt32() > 0);
+            Assert.Equal(DateTime.Parse(venta.GetProperty("fechaHoraVenta").GetString()!, null,
+                    System.Globalization.DateTimeStyles.AdjustToUniversal).AddHours(-5).ToString("yyyy-MM-dd"),
+                diaVenta.GetProperty("dia").GetString()![..10]);
+            Assert.Equal(6m, diaVenta.GetProperty("total").GetDecimal());
             await Post("ventas", solicitudVenta, HttpStatusCode.OK);
             await Post("ventas", solicitudVenta with { lineas = [new { idProducto = id, cantidad = 1 }] },
                 HttpStatusCode.Conflict);
@@ -341,6 +474,9 @@ public class PrimerRecorridoTests
             await Post($"ventas/{idVenta}/anulacion", new { motivo = "Prueba" }, HttpStatusCode.OK);
             var repuesto = await cliente.GetFromJsonAsync<JsonElement>("/api/v1/catalogo", ct);
             Assert.Equal(2, repuesto.GetProperty("productos")[0].GetProperty("stockConfirmado").GetInt32());
+            var dashboardTrasAnulacion = await cliente.GetFromJsonAsync<JsonElement>("/api/v1/dashboard", ct);
+            Assert.All(dashboardTrasAnulacion.GetProperty("ventasDiarias").EnumerateArray(),
+                dia => Assert.Equal(0, dia.GetProperty("cantidad").GetInt32()));
 
             var pdf = new { idSolicitud = Guid.NewGuid(), tipoReporte = "STOCK", idProducto = id };
             var generado = await Post("reportes/pdf", pdf, HttpStatusCode.Created);
@@ -445,7 +581,12 @@ public class PrimerRecorridoTests
 
     private sealed class AlmacenPrueba : IImagenStorage
     {
+        private static readonly HttpClient ClienteStorage = new() { BaseAddress = new("https://storage.example.test/storage/v1/") };
+        private readonly SupabaseImagenStorage referencias = new(ClienteStorage, "test", "clave-ficticia");
+
         public string Bucket => "test";
+        public string Referencia(string bucket, string ruta) => referencias.Referencia(bucket, ruta);
+        public (string Bucket, string Ruta) Ubicacion(string referencia) => referencias.Ubicacion(referencia);
         public bool PerderRespuesta { get; set; }
         public bool FallarRetiro { get; set; }
         public ConcurrentDictionary<string, string> Objetos { get; } = new();

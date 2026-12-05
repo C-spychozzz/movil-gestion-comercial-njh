@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Inventario.Application;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -8,7 +9,7 @@ using Microsoft.Net.Http.Headers;
 namespace api_gestion_comercial_njh.Controllers;
 
 [ApiController, Authorize, Route("api/v1")]
-public sealed class InventarioController(IInventario inventario, IConfiguration configuracion) : ControllerBase
+public sealed class InventarioController(IInventario inventario) : ControllerBase
 {
     private string Uid => User.FindFirst("sub")!.Value;
 
@@ -16,7 +17,12 @@ public sealed class InventarioController(IInventario inventario, IConfiguration 
     public async Task<IActionResult> Estado(CancellationToken ct) => Ok(new { estado = await inventario.EstadoInicial(ct) });
 
     [HttpGet("me")]
-    public async Task<IActionResult> Me(CancellationToken ct) => Ok(await inventario.ConsultarAcceso(Uid, ct));
+    public async Task<IActionResult> Me(CancellationToken ct)
+    {
+        var acceso = await inventario.ConsultarAcceso(Uid, ct);
+        return acceso.Estado == "SIN_VINCULAR" && User.Identity?.AuthenticationType == BearerTokenDefaults.AuthenticationScheme
+            ? Unauthorized() : Ok(acceso);
+    }
 
     [HttpPost("configuracion/inicial/propietario")]
     public async Task<IActionResult> Vincular(Vinculo entrada, CancellationToken ct) =>
@@ -28,8 +34,7 @@ public sealed class InventarioController(IInventario inventario, IConfiguration 
     {
         var acceso = await inventario.ConsultarAcceso(Uid, ct);
         return acceso.EsPropietarioInicial && !acceso.ConfiguracionInicialCompleta && acceso.Permisos.Contains(Permisos.Configurar)
-            ? Ok(new[] { new SeleccionRol("", configuracion.GetValue<bool>("AutenticacionLocal")
-                ? Permisos.Delegables : Permisos.Trabajadores["ADMINISTRADOR"]) })
+            ? Ok(new[] { new SeleccionRol("", Permisos.Delegables) })
             : Traducir(await inventario.RolesDisponibles(Uid, ct));
     }
 

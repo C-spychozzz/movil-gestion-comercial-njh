@@ -1,13 +1,11 @@
 package com.example.gestion_comercial_njh;
 
-import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
 import android.widget.FrameLayout;
 
@@ -106,6 +104,7 @@ public final class MainActivity extends AppCompatActivity {
         binding.drawerPanel.close.setOnClickListener(v -> binding.drawer.closeDrawer(GravityCompat.START));
         if (!panelFijo) binding.drawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
             @Override public void onDrawerOpened(@NonNull View drawerView) {
+                ocultarTeclado();
                 View item = binding.drawerPanel.navigation.findViewById(idDestino(vm.estado().destino));
                 if (item == null || !item.requestFocus()) binding.drawerPanel.close.requestFocus();
             }
@@ -133,7 +132,7 @@ public final class MainActivity extends AppCompatActivity {
         });
         boolean oscuro = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        if (BuildConfig.DEBUG && !BuildConfig.MODO_LOCAL) {
+        if (BuildConfig.DEBUG) {
             var reinicio = new android.widget.FrameLayout(this);
             int lado = getResources().getDimensionPixelSize(R.dimen.touch);
             reinicio.setLayoutParams(new androidx.appcompat.widget.Toolbar.LayoutParams(lado, lado));
@@ -148,6 +147,9 @@ public final class MainActivity extends AppCompatActivity {
         binding.toolbar.getMenu().add(oscuro ? R.string.use_light_mode : R.string.use_dark_mode)
                 .setIcon(oscuro ? R.drawable.njh_theme_sun : R.drawable.njh_theme_moon)
                 .setOnMenuItemClickListener(item -> {
+                    var contrasena = binding.body.<android.widget.EditText>findViewById(R.id.password);
+                    if (contrasena != null && contrasena.isShown())
+                        vm.conservarClaveParaTema(actual, contrasena);
                     preferencias.tema(!oscuro);
                     getDelegate().setLocalNightMode(preferencias.modoNocturno());
                     return true;
@@ -200,6 +202,12 @@ public final class MainActivity extends AppCompatActivity {
         super.onPause();
     }
 
+    @Override protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        if (actual == null) renderizar(vm.estado());
+        super.onRestoreInstanceState(savedInstanceState);
+        vm.restaurarClaveTrasTema(actual, binding.body.findViewById(R.id.password));
+    }
+
     @Override protected void onDestroy() {
         if (inventario != null) inventario.cerrar();
         super.onDestroy();
@@ -211,6 +219,7 @@ public final class MainActivity extends AppCompatActivity {
             handler.postDelayed(revisarCorreo, 5000);
         if (actual != estado.pantalla) {
             Pantalla anterior = actual;
+            if (anterior != null) ocultarTeclado();
             actual = estado.pantalla;
             boolean detalleDoble = dosPaneles && actual == Pantalla.PRODUCTO;
             contenedor = binding.body;
@@ -308,9 +317,14 @@ public final class MainActivity extends AppCompatActivity {
         String negocio = e.copia != null && e.copia.negocio != null ? e.copia.negocio.nombreComercial : nombreMarca();
         visible(header.brand.getRoot(), negocio != null && !negocio.isEmpty());
         header.brand.businessName.setText(negocio);
-        mostrarImagotipo(header.brand.mark, imagotipoGuardado());
-        header.offline.setVisibility(e.enLinea ? View.GONE : View.VISIBLE);
-        var clave = new StringBuilder().append(e.enLinea);
+        var imagen = cargarImagotipo(imagotipoGuardado());
+        if (imagen != fuenteMarcaPanel) {
+            fuenteMarcaPanel = imagen;
+            marcaPanel = recortarMargenTransparente(imagen);
+        }
+        header.brand.mark.setImageBitmap(marcaPanel);
+        visible(header.brand.mark, marcaPanel != null);
+        var clave = new StringBuilder();
         for (Opcion o : e.acceso.opcionesMenu)
             clave.append(':').append(o.codigo).append(o.requiereConexion);
         var navegacion = binding.drawerPanel.navigation;
@@ -331,20 +345,9 @@ public final class MainActivity extends AppCompatActivity {
             var item = menu.add(0, id, o.orden, tituloDestino(o.codigo));
             item.setIcon(iconoDestino(id));
             item.setCheckable(true);
-            if (!e.enLinea && o.requiereConexion) {
-                item.setTitle(getString(tituloDestino(o.codigo)) + "\n" + getString(R.string.online_required));
-                item.setActionView(R.layout.drawer_lock);
-            } else {
-                item.setTitle(tituloDestino(o.codigo));
-            }
             item.setOnMenuItemClickListener(i -> {
-                if (o.requiereConexion && !vm.estado().enLinea) {
-                    new MaterialAlertDialogBuilder(this).setMessage(R.string.validate_online)
-                            .setPositiveButton(android.R.string.ok, null).show();
-                    return false;
-                }
                 cerrarPanel();
-                vm.destino(o.codigo);
+                if (!o.codigo.equals(vm.estado().destino) || !principal(actual)) vm.destino(o.codigo);
                 return true;
             });
         }
@@ -365,14 +368,14 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void ocultarTeclado() {
-        var teclado = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        teclado.hideSoftInputFromWindow(binding.getRoot().getWindowToken(), 0);
-        if (getCurrentFocus() != null) getCurrentFocus().clearFocus();
+        androidx.core.view.WindowCompat.getInsetsController(getWindow(), binding.getRoot())
+                .hide(WindowInsetsCompat.Type.ime());
+        if (getCurrentFocus() instanceof android.widget.EditText) getCurrentFocus().clearFocus();
     }
 
     private boolean principal(Pantalla p) {
         return p == Pantalla.CATALOGO || p == Pantalla.PREFERENCIAS || p == Pantalla.DESTINO || p == Pantalla.TRABAJADORES ||
-                p == Pantalla.DASHBOARD || p == Pantalla.REPORTES || p == Pantalla.AUDITORIA;
+                p == Pantalla.DASHBOARD || p == Pantalla.REPORTES || p == Pantalla.AUDITORIA || p == Pantalla.VENTAS;
     }
 
     private int titulo(InventarioViewModel.Estado e) {
@@ -404,19 +407,34 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void confirmarReinicio() {
+        String[] opciones = {getString(R.string.debug_reset_device), getString(R.string.debug_reset_api)};
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.debug_reset_title).setItems(opciones, (d, i) -> {
+            if (i == 0) new MaterialAlertDialogBuilder(this).setMessage(R.string.debug_reset_device_confirm)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.debug_reset_action, (a, b) -> {
+                        var gestor = getSystemService(android.app.ActivityManager.class);
+                        if (!gestor.clearApplicationUserData())
+                            android.widget.Toast.makeText(this, R.string.debug_reset_unavailable, android.widget.Toast.LENGTH_SHORT).show();
+                    }).show();
+            else confirmarReinicioApi();
+        }).setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void confirmarReinicioApi() {
         var e = vm.estado();
         if (e.ocupado) return;
-        if (e.acceso == null || !e.acceso.esPropietarioInicial || !e.enLinea) {
+        if (e.acceso == null || !e.acceso.esPropietarioInicial) {
             android.widget.Toast.makeText(this, R.string.debug_reset_sign_in, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         new MaterialAlertDialogBuilder(this).setTitle(R.string.debug_reset_title)
-                .setMessage(R.string.debug_reset_confirm)
+                .setMessage(BuildConfig.MODO_LOCAL ? R.string.debug_reset_local_confirm : R.string.debug_reset_confirm)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.debug_reset_action, (d, w) -> vm.reiniciarPruebas(() -> {
                     marca().edit().clear().apply();
                     imagenMarcaCargada = null;
                     bitmapMarca = null;
+                    if (BuildConfig.MODO_LOCAL) getSystemService(android.app.ActivityManager.class).clearApplicationUserData();
                 }, codigo -> {
                     int mensaje = "REINICIO_DATOS_PROTEGIDOS".equals(codigo) ? R.string.debug_reset_protected
                             : "REINICIO_FIREBASE_REINTENTAR".equals(codigo) ? R.string.debug_reset_auth
@@ -447,6 +465,27 @@ public final class MainActivity extends AppCompatActivity {
             bitmapMarca = imagen;
         }
         return imagen;
+    }
+
+    private android.graphics.Bitmap fuenteMarcaPanel, marcaPanel;
+
+    private static android.graphics.Bitmap recortarMargenTransparente(android.graphics.Bitmap imagen) {
+        if (imagen == null || !imagen.hasAlpha()) return imagen;
+        int ancho = imagen.getWidth(), alto = imagen.getHeight();
+        int izquierda = ancho, arriba = alto, derecha = -1, abajo = -1;
+        int[] fila = new int[ancho];
+        for (int y = 0; y < alto; y++) {
+            imagen.getPixels(fila, 0, ancho, 0, y, ancho, 1);
+            for (int x = 0; x < ancho; x++) {
+                if ((fila[x] >>> 24) == 0) continue;
+                izquierda = Math.min(izquierda, x);
+                derecha = Math.max(derecha, x);
+                arriba = Math.min(arriba, y);
+                abajo = y;
+            }
+        }
+        return derecha < izquierda ? imagen : android.graphics.Bitmap.createBitmap(imagen, izquierda, arriba,
+                derecha - izquierda + 1, abajo - arriba + 1);
     }
 
     void abrirImagotipo(String uri) {
@@ -485,6 +524,8 @@ public final class MainActivity extends AppCompatActivity {
         try {
             var source = android.graphics.ImageDecoder.createSource(getContentResolver(), android.net.Uri.parse(uri));
             return android.graphics.ImageDecoder.decodeBitmap(source, (decoder, info, origen) -> {
+                // El recorte del margen transparente lee los píxeles del imagotipo.
+                decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
                 var size = info.getSize();
                 double escala = Math.min(1, (double) maximo / Math.max(size.getWidth(), size.getHeight()));
                 decoder.setTargetSize(Math.max(1, (int) (size.getWidth() * escala)),

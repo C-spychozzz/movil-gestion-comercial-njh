@@ -16,6 +16,9 @@
                     tools:text="@string/preview_product" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+        <com.github.mikephil.charting.charts.HorizontalBarChart android:id="@+id/stock_chart"
+            android:layout_width="match_parent" android:layout_height="150dp"
+            android:importantForAccessibility="no" android:visibility="gone" />
         <com.google.android.material.card.MaterialCardView android:id="@+id/activity_section"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section" app:cardCornerRadius="@dimen/radius_stock"
@@ -23,9 +26,15 @@
             <LinearLayout style="@style/NjhBody" android:padding="@dimen/stock_padding">
                 <TextView style="@style/NjhSection" android:layout_marginTop="0dp"
                     android:text="@string/dashboard_activity" />
-                <TextView style="@style/NjhText" android:text="@string/dashboard_period" />
+                <TextView android:id="@+id/activity_period" style="@style/NjhText" android:text="@string/dashboard_period" />
+                <TextView android:id="@+id/activity_scope" style="@style/NjhText" />
                 <TextView android:id="@+id/activity_total" style="@style/NjhText" />
-                <LinearLayout android:id="@+id/activity_bars" style="@style/NjhBody" android:padding="0dp" />
+                <com.github.mikephil.charting.charts.BarChart android:id="@+id/activity_chart"
+                    android:layout_width="match_parent" android:layout_height="216dp"
+                    android:importantForAccessibility="no" android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/activity_details"
+                    style="@style/NjhSecondary" android:text="@string/dashboard_show_values" android:gravity="start|center_vertical" />
+                <TextView android:id="@+id/activity_values" style="@style/NjhText" android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         <com.google.android.material.card.MaterialCardView android:id="@+id/sales_section"
@@ -37,6 +46,12 @@
                     android:text="@string/dashboard_sales_value" />
                 <TextView android:id="@+id/sales_value" style="@style/NjhHeading" android:layout_marginTop="0dp"
                     android:fontFeatureSettings="tnum" />
+                <com.github.mikephil.charting.charts.LineChart android:id="@+id/sales_chart"
+                    android:layout_width="match_parent" android:layout_height="216dp"
+                    android:importantForAccessibility="no" android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/sales_details"
+                    style="@style/NjhSecondary" android:text="@string/dashboard_show_values" android:gravity="start|center_vertical" />
+                <TextView android:id="@+id/sales_values" style="@style/NjhText" android:visibility="gone" />
                 <TextView android:id="@+id/legacy_estimate" style="@style/NjhText" android:visibility="gone" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/sales"
                     style="@style/NjhSecondary" android:text="@string/sales" app:icon="@drawable/njh_outbound" />

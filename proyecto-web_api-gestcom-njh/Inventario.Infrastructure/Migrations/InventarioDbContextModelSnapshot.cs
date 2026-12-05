@@ -1442,12 +1442,6 @@ namespace Inventario.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("actualizada_en_utc");
 
-                    b.Property<string>("Bucket")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)")
-                        .HasColumnName("bucket");
-
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -1472,11 +1466,11 @@ namespace Inventario.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("id_usuario_carga");
 
-                    b.Property<string>("RutaObjeto")
+                    b.Property<string>("ReferenciaStorage")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)")
-                        .HasColumnName("ruta_objeto");
+                        .HasMaxLength(850)
+                        .HasColumnType("nvarchar(850)")
+                        .HasColumnName("referencia_storage");
 
                     b.HasKey("IdImagen");
 
@@ -1487,7 +1481,7 @@ namespace Inventario.Infrastructure.Migrations
 
                     b.HasIndex("IdUsuarioCarga");
 
-                    b.HasIndex("Bucket", "RutaObjeto")
+                    b.HasIndex("ReferenciaStorage")
                         .IsUnique();
 
                     b.ToTable("PRODUCTO_IMAGEN", t =>
@@ -1504,12 +1498,6 @@ namespace Inventario.Infrastructure.Migrations
                         .HasColumnName("id_reporte_pdf");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdReportePdf"));
-
-                    b.Property<string>("Bucket")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)")
-                        .HasColumnName("bucket");
 
                     b.Property<string>("Estado")
                         .IsRequired()
@@ -1534,11 +1522,11 @@ namespace Inventario.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("id_usuario");
 
-                    b.Property<string>("RutaObjeto")
+                    b.Property<string>("ReferenciaStorage")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)")
-                        .HasColumnName("ruta_objeto");
+                        .HasMaxLength(850)
+                        .HasColumnType("nvarchar(850)")
+                        .HasColumnName("referencia_storage");
 
                     b.Property<DateTime>("SolicitadoEnUtc")
                         .HasColumnType("datetime2")
@@ -1557,7 +1545,7 @@ namespace Inventario.Infrastructure.Migrations
 
                     b.HasIndex("IdUsuario");
 
-                    b.HasIndex("Bucket", "RutaObjeto")
+                    b.HasIndex("ReferenciaStorage")
                         .IsUnique();
 
                     b.ToTable("REPORTE_PDF", t =>

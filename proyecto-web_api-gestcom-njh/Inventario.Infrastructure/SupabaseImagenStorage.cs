@@ -11,6 +11,28 @@ public sealed class SupabaseImagenStorage(HttpClient client, string? bucket, str
 {
     public string? Bucket => client.BaseAddress is not null && !string.IsNullOrWhiteSpace(clave) ? bucket : null;
 
+    public string Referencia(string contenedor, string ruta)
+    {
+        if (client.BaseAddress is not { Scheme: "https" } || contenedor != Bucket)
+            throw new HttpRequestException("Bucket de Supabase inválido.");
+        return new Uri(client.BaseAddress, $"object/authenticated/{ClaveObjeto(contenedor, ruta)}").AbsoluteUri;
+    }
+
+    public (string Bucket, string Ruta) Ubicacion(string referencia)
+    {
+        if (Bucket is not string contenedor) throw new HttpRequestException("Storage no configurado.");
+        var prefijoUrl = Referencia(contenedor, "");
+        var prefijoAnterior = contenedor + "/";
+        bool esUrl = referencia.StartsWith(prefijoUrl, StringComparison.Ordinal);
+        var ruta = esUrl ? Uri.UnescapeDataString(referencia[prefijoUrl.Length..])
+            : referencia.StartsWith(prefijoAnterior, StringComparison.Ordinal) ? referencia[prefijoAnterior.Length..] : "";
+        if (ruta.Split('/').Any(parte => parte.Length == 0 || parte is "." or ".." ||
+            parte.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.'))) ||
+            esUrl && referencia != Referencia(contenedor, ruta))
+            throw new HttpRequestException("Referencia de Supabase inválida.");
+        return (contenedor, ruta);
+    }
+
     public async Task<bool> Subir(string bucket, string ruta, byte[] contenido, string tipo, CancellationToken ct)
     {
         using var pedido = Crear(HttpMethod.Post, $"object/{ClaveObjeto(bucket, ruta)}");
@@ -57,7 +79,9 @@ public sealed class SupabaseImagenStorage(HttpClient client, string? bucket, str
         respuesta.EnsureSuccessStatusCode();
         var json = await respuesta.Content.ReadFromJsonAsync<JsonElement>(ct);
         var firmada = json.TryGetProperty("signedURL", out var url) ? url.GetString() : null;
-        if (firmada is null || !firmada.StartsWith("/object/sign/", StringComparison.Ordinal))
+        var prefijo = $"/object/sign/{ClaveObjeto(bucket, ruta)}?token=";
+        if (firmada is null || !firmada.StartsWith(prefijo, StringComparison.Ordinal) ||
+            firmada.Length == prefijo.Length)
             throw new HttpRequestException("Storage no devolvió una URL firmada válida.");
         return new Uri(client.BaseAddress!, firmada.TrimStart('/'));
     }

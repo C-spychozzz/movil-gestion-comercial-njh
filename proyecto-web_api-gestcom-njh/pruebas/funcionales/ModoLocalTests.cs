@@ -19,7 +19,7 @@ public class ModoLocalTests
     public async Task CuentaLocalPermisosYArchivosFuncionanSinServiciosExternos()
     {
         var ct = TestContext.Current.CancellationToken;
-        var nombreBase = $"NJH_ModoLocal_{Guid.NewGuid():N}";
+        var nombreBase = $"NJH_Reinicio_Local_{Guid.NewGuid():N}";
         var archivos = Path.Combine(Path.GetTempPath(), nombreBase);
         using var factory = new FabricaLocal().WithWebHostBuilder(host =>
         {
@@ -28,6 +28,9 @@ public class ModoLocalTests
             {
                 ["ConnectionStrings:Inventario"] = $@"Server=(localdb)\MSSQLLocalDB;Database={nombreBase};Integrated Security=true",
                 ["ArchivosLocales:Directorio"] = archivos,
+                ["ArchivosLocales:Puerto"] = "5045",
+                ["DepuracionUsb"] = "true",
+                ["ReinicioPruebas:Base"] = nombreBase,
                 ["Logging:LogLevel:Default"] = "Warning"
             }));
             host.ConfigureServices(services => services.AddSingleton<IStartupFilter, OrigenUsb>());
@@ -81,7 +84,9 @@ public class ModoLocalTests
             using var carga = await administrador.PostAsync("/api/v1/productos/1/imagenes", formulario, ct);
             Assert.Equal(HttpStatusCode.Created, carga.StatusCode);
             var foto = await administrador.GetFromJsonAsync<JsonElement>("/api/v1/productos/1/imagenes/1/url", ct);
-            var ruta = new Uri(foto.GetProperty("url").GetString()!).PathAndQuery;
+            var urlFoto = new Uri(foto.GetProperty("url").GetString()!);
+            Assert.Equal(5045, urlFoto.Port);
+            var ruta = urlFoto.PathAndQuery;
             using var anonimo = factory.CreateClient();
             Assert.Equal(png, await anonimo.GetByteArrayAsync(ruta, ct));
             Assert.Equal(HttpStatusCode.NotFound, (await anonimo.GetAsync(ruta + "alterada", ct)).StatusCode);
@@ -95,6 +100,15 @@ public class ModoLocalTests
             descarga.EnsureSuccessStatusCode();
             Assert.Equal("application/pdf", descarga.Content.Headers.ContentType?.MediaType);
             Assert.StartsWith("%PDF-", System.Text.Encoding.ASCII.GetString(await descarga.Content.ReadAsByteArrayAsync(ct)));
+#if DEBUG
+            await Post(administrador, "/api/v1/depuracion/reinicio", new { }, HttpStatusCode.Forbidden);
+            await Post(propietario, "/api/v1/depuracion/reinicio", new { }, HttpStatusCode.OK);
+            using var sesionAnterior = await administrador.GetAsync("/api/v1/me", ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, sesionAnterior.StatusCode);
+            var inicial = await anonimo.GetFromJsonAsync<JsonElement>("/api/v1/configuracion/inicial/estado", ct);
+            Assert.Equal("REGISTRO_HABILITADO", inicial.GetProperty("estado").GetString());
+            Assert.Empty(Directory.EnumerateFiles(archivos, "*", SearchOption.AllDirectories));
+#endif
         }
         finally
         {

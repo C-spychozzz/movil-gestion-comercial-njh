@@ -35,10 +35,10 @@ final class VistasAcceso {
         espacioMarca.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
         espacioMarca.height = vista.getResources().getDimensionPixelSize(R.dimen.brand_large);
         b.brand.mark.setLayoutParams(espacioMarca);
-        obligatorio(b.emailField);
-        obligatorio(b.passwordField);
+        var correo = new CampoValidado(b.emailField, b.email, valor -> errorCorreo(valor, true));
+        var clave = new CampoValidado(b.passwordField, b.password, valor -> errorClave(valor, true));
         b.signIn.setOnClickListener(v -> {
-            if (credenciales(b.email, b.password)) vm.autenticar(texto(b.email), b.password.getText().toString());
+            if (validarCampos(correo, clave)) vm.autenticar(correo.valor(), clave.valor());
         });
         b.retry.setOnClickListener(v -> vm.consultarAcceso());
         b.register.setOnClickListener(v -> vm.registro(false));
@@ -62,22 +62,14 @@ final class VistasAcceso {
                 valor -> NOMBRES.matcher(valor).matches() ? 0 : R.string.owner_invalid_given_names);
         var apellidos = new CampoValidado(b.familyNamesField, b.familyNames,
                 valor -> APELLIDOS.matcher(valor).matches() ? 0 : R.string.owner_invalid_family_names);
-        var correo = new CampoValidado(b.emailField, b.email,
-                valor -> CORREO.matcher(valor).matches() ? 0 : R.string.owner_invalid_email);
-        var clave = new CampoValidado(b.passwordField, b.password, valor -> {
-            if (vm.estado().retomando) return valor.isEmpty() ? R.string.owner_required_password : 0;
-            return CLAVE.matcher(b.password.getText()).matches() ? 0 : R.string.owner_invalid_password;
-        });
+        var correo = new CampoValidado(b.emailField, b.email, valor -> errorCorreo(valor, vm.estado().retomando));
+        var clave = new CampoValidado(b.passwordField, b.password, valor -> errorClave(valor, vm.estado().retomando));
         b.submit.setOnClickListener(v -> {
             CampoValidado[] campos = vm.estado().verificarCorreo
                     ? new CampoValidado[]{nombres, apellidos} : new CampoValidado[]{nombres, apellidos, correo, clave};
-            CampoValidado primeroInvalido = null;
-            for (var campo : campos) {
-                if (!campo.validar() && primeroInvalido == null) primeroInvalido = campo;
-            }
-            if (primeroInvalido != null) primeroInvalido.entrada.requestFocus();
-            else if (vm.estado().verificarCorreo) vm.guardarNombreRegistro(nombres.valor(), apellidos.valor());
-            else vm.autenticarPropietario(correo.valor(), b.password.getText().toString(),
+            if (!validarCampos(campos)) return;
+            if (vm.estado().verificarCorreo) vm.guardarNombreRegistro(nombres.valor(), apellidos.valor());
+            else vm.autenticarPropietario(correo.valor(), clave.valor(),
                     nombres.valor(), apellidos.valor());
         });
         b.resend.setOnClickListener(v -> vm.reenviar());
@@ -177,7 +169,9 @@ final class VistasAcceso {
             });
         }
 
-        String valor() { return texto(entrada); }
+        String valor() {
+            return entrada.getId() == R.id.password ? entrada.getText().toString() : texto(entrada);
+        }
 
         void limpiarError() {
             entrada.removeCallbacks(evaluar);
@@ -417,16 +411,25 @@ final class VistasAcceso {
         }, vm::cerrar);
     }
 
-    private boolean credenciales(EditText correo, EditText clave) {
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(texto(correo)).matches()) {
-            correo.setError(vista.getString(R.string.invalid_login));
-            correo.requestFocus();
-            return false;
+    private static boolean validarCampos(CampoValidado... campos) {
+        CampoValidado primeroInvalido = null;
+        for (var campo : campos) {
+            if (!campo.validar() && primeroInvalido == null) primeroInvalido = campo;
         }
-        if (clave.length() > 0) return true;
-        clave.setError(vista.getString(R.string.invalid_login));
-        clave.requestFocus();
+        if (primeroInvalido == null) return true;
+        primeroInvalido.entrada.requestFocus();
         return false;
+    }
+
+    private static int errorCorreo(String valor, boolean cuentaExistente) {
+        if (CORREO.matcher(valor).matches() ||
+                cuentaExistente && android.util.Patterns.EMAIL_ADDRESS.matcher(valor).matches()) return 0;
+        return R.string.owner_invalid_email;
+    }
+
+    private static int errorClave(String valor, boolean cuentaExistente) {
+        if (valor.isEmpty()) return R.string.owner_required_password;
+        return cuentaExistente || CLAVE.matcher(valor).matches() ? 0 : R.string.owner_invalid_password;
     }
 
     static String texto(EditText campo) {

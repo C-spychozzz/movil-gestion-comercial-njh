@@ -11,6 +11,7 @@ internal sealed class ArchivosLocales(IDataProtectionProvider proteccion, IConfi
     private readonly ITimeLimitedDataProtector firmas = proteccion.CreateProtector("NJH.ArchivosLocales.v1").ToTimeLimitedDataProtector();
     private readonly string raiz = configuracion["ArchivosLocales:Directorio"] ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NJH", "archivos");
+    private readonly int puerto = configuracion.GetValue("ArchivosLocales:Puerto", 5044);
 
     public string Bucket => "njh-local";
 
@@ -54,7 +55,10 @@ internal sealed class ArchivosLocales(IDataProtectionProvider proteccion, IConfi
     {
         if (!File.Exists(Ruta(bucket, ruta))) throw new HttpRequestException("Archivo local no disponible.");
         var firma = firmas.Protect(ruta, TimeSpan.FromMinutes(2));
-        return Task.FromResult(new Uri($"http://127.0.0.1:5044/api/v1/local/archivo?firma={Uri.EscapeDataString(firma)}"));
+        return Task.FromResult(new UriBuilder("http", "127.0.0.1", puerto, "/api/v1/local/archivo")
+        {
+            Query = $"firma={Uri.EscapeDataString(firma)}"
+        }.Uri);
     }
 
     internal IResult Abrir(string? firma, HttpResponse respuesta)

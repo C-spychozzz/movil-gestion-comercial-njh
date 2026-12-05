@@ -19,13 +19,28 @@ El perfil `http` ejecuta la API y el almacenamiento en la PC y escucha en `127.0
 
 Los trabajadores nuevos se registran desde la app y quedan pendientes hasta que una cuenta autorizada los apruebe. El propietario puede actualizar un rol existente en **Usuarios → Editar permisos de roles**.
 
+En Debug, mantén presionada la zona transparente junto al control de tema para abrir **Reiniciar datos de prueba**. **Borrar datos del teléfono** solo afecta a ese dispositivo. **Reiniciar el negocio de prueba** requiere iniciar sesión como propietario y configurar `ReinicioPruebas:Base` con el nombre exacto de la LocalDB `NJH_Reinicio_*` autorizada. En modo local conserva la cuenta de Firebase y borra los registros y archivos locales del negocio.
+
 La API guarda imágenes de productos y PDF en `%LOCALAPPDATA%\NJH\archivos` (o `ArchivosLocales:Directorio`) y entrega enlaces temporales. El imagotipo se guarda en el dispositivo. El mapa interactivo usa OpenFreeMap y requiere Internet. Después del asistente, **Configuración** también permite introducir coordenadas manualmente.
 
 ### Boletas de prueba
 
 SUNAT BETA corresponde a la etapa en línea y queda desactivada por defecto. Para una prueba autorizada, usa una LocalDB aislada `NJH_Reinicio_*` con datos sintéticos. Configura `SunatBeta:BaseDePrueba` con el nombre exacto de esa base y `SunatBeta:RucEmisor` con un RUC autorizado para pruebas. Para enviar XML, configura `SunatBeta:CertificadoPfx` y, si el archivo lo requiere, `SunatBeta:ClavePfx` fuera del repositorio. La aplicación solo contacta [la dirección BETA publicada por SUNAT](https://orientacion.sunat.gob.pe/12-pautas-servicio-beta).
 
-La reserva produce una boleta en la serie `B001` con PDF marcado **Sin validez tributaria**. El envío firma el XML y lo guarda antes de invocar SOAP. Un resultado desconocido queda en `CONFIRMACION_PENDIENTE`: el próximo intento consulta `getStatusAR` por el mismo RUC, serie y correlativo. El CDR se guarda en el bucket privado. El flujo probado cubre ventas gravadas al 18 %; quedan pendientes la interoperabilidad con el servicio BETA real, los otros tratamientos de IGV y las bajas fiscales.
+La reserva produce una boleta en la serie `B001` con PDF marcado **Sin validez tributaria**. El envío firma el XML y lo guarda antes de invocar SOAP. Un resultado desconocido queda en `CONFIRMACION_PENDIENTE`: el próximo intento consulta `getStatusAR` por el mismo RUC, serie y correlativo. El CDR se guarda en el bucket privado. El flujo cubre ventas gravadas al 18 %; los otros tratamientos de IGV y las bajas fiscales quedan fuera de esta prueba.
+
+Para probar una boleta gravada contra el servicio oficial BETA sin inscribirte ni introducir datos personales, desde `proyecto-web_api-gestcom-njh` ejecuta:
+
+```powershell
+$env:NJH_SUNAT_BETA_EVIDENCIA = "$HOME\Downloads\NJH-Desarrollo\evidencia\sunat-beta"
+try {
+    dotnet test --no-restore --project pruebas/funcionales --filter-method '*BoletaDemoObtieneCdrDelServicioBeta*'
+} finally {
+    Remove-Item Env:NJH_SUNAT_BETA_EVIDENCIA
+}
+```
+
+La prueba usa el RUC `20000000001` documentado por [Greenter](https://greenter.dev/starter#configuracion) para BETA. Genera un PFX autofirmado, crea una LocalDB exclusiva, envía una sola boleta y conserva el XML, el PDF, el CDR si se recibe y la respuesta de la API en el directorio indicado. Usa almacenamiento en memoria para la prueba y borra el PFX y la base al salir. La suite habitual omite el envío externo si la variable no está configurada.
 
 El modelo de destino conserva como pendientes la gestión de clientes en Android, la jerarquía de categorías, el catálogo de tipos de atributo, las notificaciones persistentes y la ampliación de la auditoría técnica. Los flujos existentes siguen usando categorías planas, tipos de atributo validados en la API y alertas de stock calculadas en el panel.
 

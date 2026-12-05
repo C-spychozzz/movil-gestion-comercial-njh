@@ -1,6 +1,9 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/NjhScroll" tools:context=".MainActivity">
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="?attr/colorSurface" android:orientation="vertical" tools:context=".MainActivity">
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:fillViewport="true">
     <LinearLayout style="@style/NjhBody">
         <TextView android:id="@+id/title" style="@style/NjhHeading" android:text="@string/register_owner" />
         <TextView android:id="@+id/required_fields" style="@style/NjhText" android:text="@string/required_fields" />
@@ -31,18 +34,28 @@
                     android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPassword" android:saveEnabled="false" />
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
-        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" tools:text="@string/check_email_help" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/submit" style="@style/NjhAction"
-            android:layout_marginTop="@dimen/section" android:text="@string/create_account" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/resend" style="@style/NjhSecondary"
-            android:text="@string/resend_email" android:visibility="gone" />
+        <TextView android:id="@+id/status" style="@style/NjhText" android:layout_marginTop="@dimen/section"
+            android:accessibilityLiveRegion="polite" android:visibility="gone" tools:text="@string/check_email_help" />
         <com.google.android.material.button.MaterialButton android:id="@+id/resume" style="@style/NjhSecondary"
             android:text="@string/resume_owner" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/NjhSecondary"
-            android:text="@string/back" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/sign_in_link"
-            style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:minHeight="@dimen/touch"
-            android:text="@string/login" android:visibility="gone" />
     </LinearLayout>
-</ScrollView>
+    </ScrollView>
+    <LinearLayout style="@style/NjhBody" android:paddingTop="@dimen/section"
+        android:paddingBottom="@dimen/gap">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="end|center_vertical">
+            <com.google.android.material.button.MaterialButton android:id="@+id/back"
+                style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:minHeight="@dimen/touch"
+                app:icon="@drawable/njh_arrow_back" android:text="@string/back" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/sign_in_link"
+                style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:minHeight="@dimen/touch"
+                app:icon="@drawable/njh_login" android:text="@string/login" android:visibility="gone" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/submit" style="@style/NjhAction"
+            android:layout_marginTop="0dp" android:text="@string/create_account" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/resend" style="@style/NjhSecondary"
+            android:text="@string/resend_email" android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

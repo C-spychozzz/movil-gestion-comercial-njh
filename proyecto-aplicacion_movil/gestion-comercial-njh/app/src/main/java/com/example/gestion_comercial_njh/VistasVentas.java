@@ -38,12 +38,13 @@ final class VistasVentas {
         var productoValidado = new VistasAcceso.CampoValidado(b.productField, b.product,
                 v -> producto == 0 ? R.string.sale_choose_product : 0);
         var cantidadValidada = new VistasAcceso.CampoValidado(b.quantityField, b.quantity,
-                v -> cantidad(v) == 0 ? R.string.sale_positive_quantity : 0);
+                v -> validarCantidad(v));
         var pagoValidado = new VistasAcceso.CampoValidado(b.paymentField, b.payment,
                 v -> vm.estado().metodoPago == 0 ? R.string.sale_choose_payment : 0);
         b.product.setOnItemClickListener((parent, item, pos, id) -> {
             producto = productos.get(pos).idProducto;
             productoValidado.limpiarError();
+            cantidadValidada.limpiarError();
         });
         b.payment.setOnItemClickListener((parent, item, pos, id) -> {
             vm.estado().metodoPago = metodos.get(pos).idMetodoPago;
@@ -149,8 +150,8 @@ final class VistasVentas {
             b.add.setEnabled(editable && !productos.isEmpty());
             b.submit.setEnabled(!carga && (confirmada || e.enLinea && (pendiente || metodos != null && !metodos.isEmpty())));
             b.submit.setText(confirmada ? R.string.sale_new : pendiente ? R.string.retry_online : R.string.sale_register);
-            visible(b.reload, !carga && !pendiente && !confirmada && e.enLinea &&
-                    (metodos == null || e.errorCatalogo));
+            visible(b.reload, !carga && !pendiente && !confirmada &&
+                    (!e.enLinea || metodos == null || e.errorCatalogo));
             aviso(b.status, carga ? R.string.checking : pendiente ? R.string.sale_pending_retry :
                     !e.enLinea && !confirmada ? R.string.online_required : e.error != null ? error(e.error) :
                     !confirmada && metodos != null && productos.isEmpty() ? R.string.sale_no_products : 0);
@@ -161,5 +162,15 @@ final class VistasVentas {
         if (!texto.matches("[1-9][0-9]{0,9}")) return 0;
         try { return Math.max(0, Integer.parseInt(texto)); }
         catch (NumberFormatException e) { return 0; }
+    }
+
+    private int validarCantidad(String texto) {
+        int unidades = cantidad(texto);
+        if (unidades == 0) return R.string.sale_positive_quantity;
+        for (Producto disponible : productos) {
+            if (disponible.idProducto == producto && unidades > disponible.stockConfirmado)
+                return R.string.stock_insufficient;
+        }
+        return 0;
     }
 }

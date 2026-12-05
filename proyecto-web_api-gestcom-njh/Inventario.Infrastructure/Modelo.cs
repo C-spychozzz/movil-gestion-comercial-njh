@@ -51,7 +51,7 @@ internal sealed record Producto(short IdCategoria, string Sku, string Nombre, de
 }
 internal sealed record ProductoAtributo(long IdProducto, int IdAtributo, short IdCategoria, string Valor);
 internal sealed record ProductoImagen(long IdImagen, long IdProducto, int IdUsuarioCarga, Guid IdCarga,
-    string HuellaContenido, string Estado, DateTime ActualizadaEnUtc, string Bucket, string RutaObjeto);
+    string HuellaContenido, string Estado, DateTime ActualizadaEnUtc, string ReferenciaStorage);
 internal sealed record ConceptoKardex(short IdConceptoKardex, string Codigo, string TipoMovimiento, bool EstaActivo)
 {
     public bool RequiereDetalleVenta { get; init; }
@@ -83,7 +83,7 @@ internal sealed record DetalleVenta(int IdVenta, long IdProducto, string SkuProd
 }
 
 internal sealed record ReportePdf(int IdUsuario, Guid IdSolicitud, string TipoReporte, string FiltrosJson,
-    string Estado, string Bucket, string RutaObjeto, DateTime SolicitadoEnUtc)
+    string Estado, string ReferenciaStorage, DateTime SolicitadoEnUtc)
 {
     public long IdReportePdf { get; init; }
     public DateTime? GeneradoEnUtc { get; init; }

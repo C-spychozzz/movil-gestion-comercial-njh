@@ -12,7 +12,8 @@
                     android:inputType="textEmailAddress" android:autofillHints="username" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout android:id="@+id/password_field" style="@style/NjhField" android:hint="@string/password"
-                app:endIconMode="password_toggle" app:endIconDrawable="@drawable/njh_password_visibility">
+                app:endIconMode="password_toggle" app:endIconDrawable="@drawable/njh_password_visibility"
+                app:errorIconDrawable="@null">
                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/password"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:inputType="textPassword" android:autofillHints="password" android:saveEnabled="false" />

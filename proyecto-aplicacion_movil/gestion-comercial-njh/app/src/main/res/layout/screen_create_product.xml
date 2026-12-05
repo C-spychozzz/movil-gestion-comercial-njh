@@ -1,11 +1,11 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools" style="@style/NjhScroll" tools:context=".MainActivity">
     <LinearLayout style="@style/NjhBody">
         <TextView android:id="@+id/title" style="@style/NjhHeading" android:text="@string/new_product" />
         <TextView style="@style/NjhText" android:text="@string/required_fields" />
-        <com.google.android.material.textfield.TextInputLayout android:id="@+id/category_field" style="@style/NjhField" android:hint="@string/category" app:endIconMode="dropdown_menu">
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/category" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:inputType="none" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/category_field" style="@style/NjhDropdown" android:hint="@string/category">
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/category"
+                style="@style/NjhDropdownInput" />
         </com.google.android.material.textfield.TextInputLayout>
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/sku_field" style="@style/NjhField" android:hint="@string/sku">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/sku" android:layout_width="match_parent"

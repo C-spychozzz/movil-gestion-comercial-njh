@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Google.Apis.Auth.OAuth2;
 using Inventario.Infrastructure;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,23 +18,26 @@ public sealed class ReinicioPruebasController(InventarioSql inventario, IWebHost
     public async Task<IActionResult> Reiniciar(CancellationToken ct)
     {
         var baseAutorizada = configuracion["ReinicioPruebas:Base"];
+        var soloLocal = configuracion.GetValue<bool>("ModoLocal");
+        var sesionLocal = soloLocal && configuracion.GetValue<bool>("AutenticacionLocal") &&
+            User.Identity?.AuthenticationType == BearerTokenDefaults.AuthenticationScheme;
         var clave = configuracion["ReinicioPruebas:FirebaseApiKey"];
         var proyecto = configuracion["Firebase:ProjectId"];
-        if (!entorno.IsDevelopment() || configuracion.GetValue<bool>("ModoLocal") || !configuracion.GetValue<bool>("DepuracionUsb") ||
+        if (!entorno.IsDevelopment() || !configuracion.GetValue<bool>("DepuracionUsb") ||
             HttpContext.Connection.RemoteIpAddress is not { } origen || !IPAddress.IsLoopback(origen) ||
-            string.IsNullOrWhiteSpace(baseAutorizada) || string.IsNullOrWhiteSpace(clave) || string.IsNullOrWhiteSpace(proyecto))
+            string.IsNullOrWhiteSpace(baseAutorizada) || (!soloLocal && (string.IsNullOrWhiteSpace(clave) || string.IsNullOrWhiteSpace(proyecto))))
             return NotFound();
         if (!AuthenticationHeaderValue.TryParse(Request.Headers.Authorization, out var cabecera) ||
             !string.Equals(cabecera.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) ||
             string.IsNullOrWhiteSpace(cabecera.Parameter) ||
-            !string.Equals(User.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase))
+            (!sesionLocal && !string.Equals(User.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase)))
             return Forbid();
 
         using var cliente = clientes.CreateClient("ReinicioPruebas");
         cliente.Timeout = TimeSpan.FromSeconds(8);
         var uid = User.FindFirst("sub")!.Value;
-        var destino = "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + Uri.EscapeDataString(clave);
-        var listado = $"https://identitytoolkit.googleapis.com/v1/projects/{Uri.EscapeDataString(proyecto)}/accounts:batchGet?maxResults=2";
+        var destino = "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + Uri.EscapeDataString(clave ?? "");
+        var listado = $"https://identitytoolkit.googleapis.com/v1/projects/{Uri.EscapeDataString(proyecto ?? "")}/accounts:batchGet?maxResults=2";
         var resultado = await inventario.ReiniciarPruebas(uid, baseAutorizada, async (datosProtegidos, cancelacion) =>
         {
             try
@@ -43,7 +47,7 @@ public sealed class ReinicioPruebasController(InventarioSql inventario, IWebHost
                 var credencial = await GoogleCredential.GetApplicationDefaultAsync(preparacion.Token);
                 var token = await credencial.CreateScoped("https://www.googleapis.com/auth/cloud-platform")
                     .UnderlyingCredential.GetAccessTokenForRequestAsync(cancellationToken: preparacion.Token);
-                var antes = await ListarUsuarios(cliente, listado, proyecto, token, preparacion.Token);
+                var antes = await ListarUsuarios(cliente, listado, proyecto!, token, preparacion.Token);
                 if (datosProtegidos && antes.All(id => id == uid))
                     return EstadoReinicioFirebase.DatosProtegidos;
 
@@ -55,7 +59,7 @@ public sealed class ReinicioPruebasController(InventarioSql inventario, IWebHost
                         !detalle.TryGetProperty("message", out var mensaje) || mensaje.GetString() != "USER_NOT_FOUND")
                         return EstadoReinicioFirebase.SinConfirmar;
                 }
-                var despues = await ListarUsuarios(cliente, listado, proyecto, token, CancellationToken.None);
+                var despues = await ListarUsuarios(cliente, listado, proyecto!, token, CancellationToken.None);
                 if (despues.Contains(uid)) return EstadoReinicioFirebase.SinConfirmar;
                 return despues.Length == 0 ? EstadoReinicioFirebase.Vacio : EstadoReinicioFirebase.OtrasCuentas;
             }
@@ -64,7 +68,7 @@ public sealed class ReinicioPruebasController(InventarioSql inventario, IWebHost
             {
                 return EstadoReinicioFirebase.SinConfirmar;
             }
-        }, ct);
+        }, ct, soloLocal);
         return resultado.Codigo is null ? StatusCode(resultado.Estado, resultado.Datos) :
             Problem(statusCode: resultado.Estado, extensions: new Dictionary<string, object?> { ["codigo"] = resultado.Codigo });
     }

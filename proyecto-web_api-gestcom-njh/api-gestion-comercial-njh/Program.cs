@@ -88,7 +88,9 @@ builder.Services.AddScoped(sp => new InventarioSql(
     sp.GetRequiredService<IImagenStorage>(),
     new OpcionesSunatBeta(local ? null : builder.Configuration["SunatBeta:BaseDePrueba"], builder.Configuration["SunatBeta:RucEmisor"],
         builder.Configuration["SunatBeta:CertificadoPfx"], builder.Configuration["SunatBeta:ClavePfx"]),
-    sp.GetRequiredService<SunatBetaCliente>()));
+    sp.GetRequiredService<SunatBetaCliente>(),
+    builder.Configuration["ConfiguracionInicial:UidPropietario"] ??
+        (builder.Environment.IsStaging() ? "" : null)));
 builder.Services.AddScoped<IInventario>(sp => sp.GetRequiredService<InventarioSql>());
 builder.Services.AddScoped<IImagenes>(sp => sp.GetRequiredService<InventarioSql>());
 if (local || supabase is not null && !string.IsNullOrWhiteSpace(builder.Configuration["Supabase:Bucket"]) &&

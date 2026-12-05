@@ -10,7 +10,8 @@ public enum EstadoReinicioFirebase { Vacio, OtrasCuentas, SinConfirmar, DatosPro
 public sealed partial class InventarioSql
 {
     public async Task<Respuesta> ReiniciarPruebas(string uid, string baseAutorizada,
-        Func<bool, CancellationToken, Task<EstadoReinicioFirebase>> borrarCuenta, CancellationToken ct)
+        Func<bool, CancellationToken, Task<EstadoReinicioFirebase>> borrarCuenta, CancellationToken ct,
+        bool soloLocal = false)
     {
         var conexion = new SqlConnectionStringBuilder(db.Database.GetDbConnection().ConnectionString);
         if (!conexion.DataSource.Equals(@"(localdb)\MSSQLLocalDB", StringComparison.OrdinalIgnoreCase) ||
@@ -24,10 +25,19 @@ public sealed partial class InventarioSql
         var cuenta = await db.Set<Usuario>().SingleOrDefaultAsync(x => x.IdUsuario == 1, ct);
         if (cuenta is null || cuenta.UidFirebase != uid)
             return Respuesta.Error(403, "REINICIO_NO_DISPONIBLE");
-        bool datosProtegidos = await db.Set<Usuario>().AnyAsync(x => x.IdUsuario != 1, ct) ||
+        if (soloLocal && (imagenStorage.Bucket != "njh-local" ||
+             await db.Set<ProductoImagen>().AnyAsync(x => !x.ReferenciaStorage.StartsWith("njh-local/"), ct) ||
+             await db.Set<ReportePdf>().AnyAsync(x => !x.ReferenciaStorage.StartsWith("njh-local/"), ct) ||
+            await db.Set<BoletaVenta>().AnyAsync(ct)))
+            return Respuesta.Error(409, "REINICIO_DATOS_PROTEGIDOS");
+        var objetos = soloLocal
+            ? await db.Set<ProductoImagen>().Select(x => x.ReferenciaStorage)
+                .Union(db.Set<ReportePdf>().Select(x => x.ReferenciaStorage)).ToArrayAsync(ct)
+            : [];
+        bool datosProtegidos = !soloLocal && (await db.Set<Usuario>().AnyAsync(x => x.IdUsuario != 1, ct) ||
             await db.Set<ProductoImagen>().AnyAsync(ct) || await db.Set<ReportePdf>().AnyAsync(ct) ||
-            await db.Set<BoletaVenta>().AnyAsync(ct);
-        var firebase = await borrarCuenta(datosProtegidos, ct);
+            await db.Set<BoletaVenta>().AnyAsync(ct));
+        var firebase = soloLocal ? EstadoReinicioFirebase.Vacio : await borrarCuenta(datosProtegidos, ct);
         if (firebase == EstadoReinicioFirebase.OtrasCuentas)
         {
             // Retain the owner row for references, but reject tokens issued before deletion.
@@ -43,7 +53,20 @@ public sealed partial class InventarioSql
         if (firebase != EstadoReinicioFirebase.Vacio)
             return Respuesta.Error(409, "REINICIO_FIREBASE_REINTENTAR");
 
+        if (soloLocal)
+        {
+            foreach (var objeto in objetos)
+            {
+                var (bucket, ruta) = imagenStorage.Ubicacion(objeto);
+                await imagenStorage.Borrar(bucket, ruta, ct);
+            }
+        }
         await db.Database.ExecuteSqlRawAsync("""
+            DELETE FROM dbo.DETALLE_BOLETA_VENTA;
+            DELETE FROM dbo.BOLETA_VENTA;
+            DELETE FROM dbo.REPORTE_PDF;
+            DELETE FROM dbo.PRODUCTO_IMAGEN;
+            DELETE FROM dbo.CREDENCIAL_LOCAL;
             DELETE FROM dbo.AUDITORIA;
             DELETE FROM dbo.KARDEX;
             DELETE FROM dbo.DETALLE_VENTA;

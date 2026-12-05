@@ -70,6 +70,7 @@ final class VistasConsultas {
 
     void dashboard() {
         var b = ScreenDashboardBinding.inflate(inflater);
+        var graficos = new GraficosDashboard(b);
         b.inventory.setOnClickListener(v -> vm.destino("INVENTARIO"));
         b.sales.setOnClickListener(v -> vm.destino("VENTAS"));
         b.retry.setOnClickListener(v -> vm.dashboard());
@@ -84,20 +85,23 @@ final class VistasConsultas {
                 b.units.setText(stock == null ? "" : vista.getString(R.string.stock_units, stock.unidades));
                 visible(b.units, stock != null);
                 b.summary.setText(stock == null ? vista.getText(R.string.no_stock_summary) :
-                        vista.getString(R.string.summary_stock, stock.productosActivos, stock.agotados, stock.stockBajo));
+                        vista.getString(R.string.dashboard_stock_chart_summary, stock.productosActivos, stock.agotados,
+                                stock.stockBajo, stock.productosActivos - stock.agotados - stock.stockBajo));
             }
             visible(b.movementSection, datos != null && datos.consultaMovimientos);
             visible(b.activitySection, datos != null && datos.consultaMovimientos && datos.actividad != null);
             visible(b.salesSection, datos != null && datos.consultaValorVentas && datos.actividad != null);
             visible(b.sales, e.permite(Concepto.SALIDA_VENTA.permiso));
-            b.activityBars.removeAllViews();
+            b.activityScope.setText(e.permite(TODOS) ? R.string.dashboard_scope_all : R.string.dashboard_scope_own);
+            if (datos != null) b.activityPeriod.setText("America/Lima".equals(datos.zonaHoraria)
+                    ? R.string.dashboard_period : R.string.dashboard_period_utc);
+            graficos.mostrar(datos, e.permite(STOCK));
             if (datos != null && datos.consultaMovimientos && datos.actividad != null) {
-                long entradas = 0, ventas = 0, maximo = 1;
+                long entradas = 0, ventas = 0;
                 var valor = java.math.BigDecimal.ZERO;
                 for (ActividadDiaria dia : datos.actividad) {
                     entradas += dia.entradas;
                     ventas += dia.ventas;
-                    maximo = Math.max(maximo, Math.max(dia.entradas, dia.ventas));
                     if (dia.valorEstimado != null) valor = valor.add(dia.valorEstimado);
                 }
                 b.activityTotal.setText(entradas == 0 && ventas == 0 ? vista.getText(R.string.no_confirmed) :
@@ -106,21 +110,11 @@ final class VistasConsultas {
                         .getConfiguration().getLocales().get(0));
                 formatoImporte.setMinimumFractionDigits(2);
                 b.salesValue.setText(datos.totalVentasRegistradas == null ? "" :
+                        datos.ventasDiarias != null && datos.ventasDiarias.stream().noneMatch(dia -> dia.cantidad > 0)
+                                ? vista.getText(R.string.dashboard_no_sales) :
                         vista.getString(R.string.dashboard_total_soles, formatoImporte.format(datos.totalVentasRegistradas)));
                 visible(b.legacyEstimate, valor.signum() != 0);
                 b.legacyEstimate.setText(vista.getString(R.string.dashboard_legacy_soles, formatoImporte.format(valor)));
-                if (entradas > 0 || ventas > 0) {
-                    var formato = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT);
-                    for (ActividadDiaria dia : datos.actividad) {
-                        var fila = RowDashboardActivityBinding.inflate(inflater, b.activityBars, false);
-                        fila.day.setText(LocalDate.parse(dia.dia.substring(0, 10)).format(formato));
-                        fila.entriesLabel.setText(vista.getString(R.string.dashboard_entries_units, dia.entradas));
-                        fila.salesLabel.setText(vista.getString(R.string.dashboard_sales_units, dia.ventas));
-                        fila.entries.setProgress((int) Math.round(1000.0 * dia.entradas / maximo));
-                        fila.sales.setProgress((int) Math.round(1000.0 * dia.ventas / maximo));
-                        b.activityBars.addView(fila.getRoot());
-                    }
-                }
             }
             b.movements.removeViews(1, b.movements.getChildCount() - 1);
             if (datos != null && datos.consultaMovimientos)

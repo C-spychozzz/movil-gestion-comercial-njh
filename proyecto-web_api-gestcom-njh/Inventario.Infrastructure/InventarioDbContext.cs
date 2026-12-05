@@ -125,8 +125,8 @@ public sealed class InventarioDbContext(DbContextOptions<InventarioDbContext> op
         var imagen = m.Entity<ProductoImagen>();
         imagen.HasKey(x => x.IdImagen);
         imagen.HasIndex(x => x.IdCarga).IsUnique();
-        imagen.HasIndex(x => new { x.Bucket, x.RutaObjeto }).IsUnique();
-        imagen.Property(x => x.RutaObjeto).HasMaxLength(500);
+        imagen.HasIndex(x => x.ReferenciaStorage).IsUnique();
+        imagen.Property(x => x.ReferenciaStorage).HasMaxLength(850);
         imagen.HasOne<Producto>().WithMany().HasForeignKey(x => x.IdProducto);
         imagen.HasOne<Usuario>().WithMany().HasForeignKey(x => x.IdUsuarioCarga);
         imagen.ToTable(t => t.HasCheckConstraint("CK_PRODUCTO_IMAGEN_ESTADO",
@@ -169,7 +169,8 @@ public sealed class InventarioDbContext(DbContextOptions<InventarioDbContext> op
         pdf.HasKey(x => x.IdReportePdf);
         pdf.HasOne<Usuario>().WithMany().HasForeignKey(x => x.IdUsuario);
         pdf.HasIndex(x => x.IdSolicitud).IsUnique();
-        pdf.HasIndex(x => new { x.Bucket, x.RutaObjeto }).IsUnique();
+        pdf.HasIndex(x => x.ReferenciaStorage).IsUnique();
+        pdf.Property(x => x.ReferenciaStorage).HasMaxLength(850);
         pdf.Property(x => x.FiltrosJson).HasColumnType("nvarchar(max)");
         pdf.ToTable(t => t.HasCheckConstraint("CK_REPORTE_PDF_ESTADO",
             "tipo_reporte IN ('STOCK','MOVIMIENTOS') AND ISJSON(filtros_json) = 1 AND " +

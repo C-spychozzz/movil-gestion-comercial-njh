@@ -74,8 +74,7 @@ public final class InventarioViewModel extends AndroidViewModel {
         List<Imagen> imagenes;
         long imagenSeleccionada;
         Bitmap imagenVisible;
-        String cargaUuid;
-        byte[] cargaDatos;
+        CargaImagen cargaImagen;
 
         boolean permite(String permiso) { return acceso != null && acceso.permite(permiso); }
         Producto producto() {
@@ -86,6 +85,17 @@ public final class InventarioViewModel extends AndroidViewModel {
             if (copia != null && operacion != null)
                 for (Intento i : copia.intentos) if (operacion.equals(i.movimiento.idOperacionMovil)) return i;
             return null;
+        }
+    }
+
+    static final class CargaImagen {
+        final String uuid = UUID.randomUUID().toString();
+        final byte[] datos;
+        final Bitmap vistaPrevia;
+
+        CargaImagen(byte[] datos, Bitmap vistaPrevia) {
+            this.datos = datos;
+            this.vistaPrevia = vistaPrevia;
         }
     }
 
@@ -107,6 +117,47 @@ public final class InventarioViewModel extends AndroidViewModel {
     }
     LiveData<Estado> cambios() { return cambios; }
     Estado estado() { return estado; }
+
+    private static final class ClaveEnMemoria {
+        final Pantalla pantalla;
+        final char[] texto;
+        final int inicio, fin;
+
+        ClaveEnMemoria(Pantalla pantalla, char[] texto, int inicio, int fin) {
+            this.pantalla = pantalla;
+            this.texto = texto;
+            this.inicio = inicio;
+            this.fin = fin;
+        }
+    }
+    private ClaveEnMemoria claveParaTema;
+
+    void conservarClaveParaTema(Pantalla pantalla, android.widget.EditText campo) {
+        borrarClaveParaTema();
+        var texto = campo.getText();
+        if (texto == null || texto.length() == 0) return;
+        var caracteres = new char[texto.length()];
+        texto.getChars(0, texto.length(), caracteres, 0);
+        claveParaTema = new ClaveEnMemoria(pantalla, caracteres, campo.getSelectionStart(), campo.getSelectionEnd());
+    }
+
+    void restaurarClaveTrasTema(Pantalla pantalla, android.widget.EditText campo) {
+        var clave = claveParaTema;
+        if (clave == null) return;
+        try {
+            if (pantalla != clave.pantalla || campo == null || !campo.isShown()) return;
+            campo.setText(java.nio.CharBuffer.wrap(clave.texto), android.widget.TextView.BufferType.EDITABLE);
+            if (clave.inicio >= 0 && clave.fin >= 0 && clave.inicio <= campo.length() && clave.fin <= campo.length())
+                campo.setSelection(clave.inicio, clave.fin);
+        } finally {
+            borrarClaveParaTema();
+        }
+    }
+
+    private void borrarClaveParaTema() {
+        if (claveParaTema != null) java.util.Arrays.fill(claveParaTema.texto, '\0');
+        claveParaTema = null;
+    }
 
     void iniciar() {
         if (iniciado) return;
@@ -326,7 +377,7 @@ public final class InventarioViewModel extends AndroidViewModel {
                 break;
             default: ir(Pantalla.DESTINO);
         }
-        if (estado.enLinea && estado.permite(CATALOGO)) refrescar();
+        if (!estado.enLinea || estado.permite(CATALOGO)) refrescar();
     }
 
     void dashboard() {
@@ -493,8 +544,7 @@ public final class InventarioViewModel extends AndroidViewModel {
         estado.imagenes = null;
         estado.imagenSeleccionada = 0;
         estado.imagenVisible = null;
-        estado.cargaDatos = null;
-        estado.cargaUuid = null;
+        estado.cargaImagen = null;
         ir(Pantalla.PRODUCTO);
         if (estado.enLinea && estado.permite(CATALOGO)) leerDetalle(id);
     }
@@ -691,23 +741,19 @@ public final class InventarioViewModel extends AndroidViewModel {
         if (uri == null || !estado.enLinea || !estado.permite("IMAGEN.CARGAR")) return;
         ejecutar(() -> {
             byte[] datos = repository.leerImagen(uri);
-            return () -> {
-                estado.cargaDatos = datos;
-                estado.cargaUuid = UUID.randomUUID().toString();
-            };
+            var carga = new CargaImagen(datos, InventarioRepository.decodificarImagen(datos, 768));
+            return () -> estado.cargaImagen = carga;
         }, e -> estado.error = e);
     }
 
     void subirImagen() {
-        if (!estado.enLinea || !estado.permite("IMAGEN.CARGAR") || estado.cargaDatos == null) return;
+        CargaImagen carga = estado.cargaImagen;
+        if (!estado.enLinea || !estado.permite("IMAGEN.CARGAR") || carga == null) return;
         long producto = estado.producto;
-        byte[] datos = estado.cargaDatos;
-        String uuid = estado.cargaUuid;
         ejecutar(() -> {
-            repository.cargarImagen(producto, uuid, datos);
+            repository.cargarImagen(producto, carga.uuid, carga.datos);
             return () -> {
-                estado.cargaDatos = null;
-                estado.cargaUuid = null;
+                estado.cargaImagen = null;
                 cargarListaImagenes();
                 refrescar();
             };
@@ -822,8 +868,7 @@ public final class InventarioViewModel extends AndroidViewModel {
         estado.detalle = null;
         estado.imagenes = null;
         estado.imagenVisible = null;
-        estado.cargaDatos = null;
-        estado.cargaUuid = null;
+        estado.cargaImagen = null;
         estado.verificarCorreo = false;
         estado.metodosPago = null;
         estado.lineasVenta.clear();
@@ -881,8 +926,17 @@ public final class InventarioViewModel extends AndroidViewModel {
                 cargando = false;
                 estado.cargaCatalogo = false;
                 estado.errorCatalogo = fallo;
+                boolean recuperada = conectada && !fallo && !estado.enLinea;
                 estado.enLinea = conectada;
                 aplicarCopia(copia);
+                if (recuperada && estado.acceso != null) {
+                    switch (estado.pantalla) {
+                        case VENTAS: cargarMetodosPago(); break;
+                        case DASHBOARD: dashboard(); break;
+                        case AUDITORIA: eventos(false); break;
+                        case TRABAJADORES: trabajadores(); break;
+                    }
+                }
             });
         });
     }
@@ -935,7 +989,7 @@ public final class InventarioViewModel extends AndroidViewModel {
                 estado.error = "PERMISO_INSUFICIENTE";
             }
             if (!estado.permite("IMAGEN.CONSULTAR")) { estado.imagenes = null; estado.imagenVisible = null; }
-            if (!estado.permite("IMAGEN.CARGAR")) { estado.cargaDatos = null; estado.cargaUuid = null; }
+            if (!estado.permite("IMAGEN.CARGAR")) estado.cargaImagen = null;
         }
         emitir();
     }
@@ -1028,6 +1082,7 @@ public final class InventarioViewModel extends AndroidViewModel {
     void emitir() { cambios.setValue(estado); }
 
     @Override protected void onCleared() {
+        borrarClaveParaTema();
         executor.shutdownNow();
         main.removeCallbacksAndMessages(null);
     }

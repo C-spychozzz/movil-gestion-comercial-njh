@@ -103,7 +103,7 @@ public final class InventarioRepository {
     }
 
     public String reiniciarPruebas() throws IOException, Fallo, InterruptedException {
-        if (!BuildConfig.DEBUG || BuildConfig.MODO_LOCAL) throw new Fallo(403, "REINICIO_NO_DISPONIBLE", null);
+        if (!BuildConfig.DEBUG || BuildConfig.AUTENTICACION_LOCAL) throw new Fallo(403, "REINICIO_NO_DISPONIBLE", null);
         comprobarApi();
         var cuenta = usuario();
         if (cuenta == null) throw new Fallo(401, "SESION_NO_VALIDA", null);
@@ -324,18 +324,25 @@ public final class InventarioRepository {
             throw new Fallo(400, "IMAGEN_INVALIDA", null);
         try (var respuesta = TRANSPORTE.newCall(new Request.Builder().url(direccion).build()).execute()) {
             if (!respuesta.isSuccessful() || respuesta.body() == null) throw new IOException("Imagen no disponible");
-            byte[] datos = leerImagen(respuesta.body().byteStream());
-            var opciones = new BitmapFactory.Options();
-            opciones.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(datos, 0, datos.length, opciones);
-            if (opciones.outWidth <= 0 || opciones.outHeight <= 0)
-                throw new Fallo(400, "IMAGEN_INVALIDA", null);
-            opciones.inJustDecodeBounds = false;
-            opciones.inSampleSize = 1;
-            while (Math.max(opciones.outWidth, opciones.outHeight) / opciones.inSampleSize > objetivo * 2)
-                opciones.inSampleSize *= 2;
-            return BitmapFactory.decodeByteArray(datos, 0, datos.length, opciones);
+            return decodificarImagen(leerImagen(respuesta.body().byteStream()), objetivo);
         }
+    }
+
+    public static Bitmap decodificarImagen(byte[] datos, int objetivo) throws Fallo {
+        var opciones = new BitmapFactory.Options();
+        opciones.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(datos, 0, datos.length, opciones);
+        String tipo = opciones.outMimeType;
+        if (opciones.outWidth <= 0 || opciones.outHeight <= 0 ||
+                !("image/png".equals(tipo) || "image/jpeg".equals(tipo) || "image/webp".equals(tipo)))
+            throw new Fallo(400, "IMAGEN_INVALIDA", null);
+        opciones.inJustDecodeBounds = false;
+        opciones.inSampleSize = 1;
+        while (Math.max(opciones.outWidth, opciones.outHeight) / opciones.inSampleSize > objetivo * 2)
+            opciones.inSampleSize *= 2;
+        Bitmap imagen = BitmapFactory.decodeByteArray(datos, 0, datos.length, opciones);
+        if (imagen == null) throw new Fallo(400, "IMAGEN_INVALIDA", null);
+        return imagen;
     }
 
     public static boolean archivoAutorizado(HttpUrl direccion) {

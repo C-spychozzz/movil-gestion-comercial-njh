@@ -20,7 +20,7 @@
     <string name="sale_product_id">Producto %1$d</string>
     <string name="sale_confirmed">Venta %1$d registrada · S/ %2$s</string>
     <string name="sale_pending_retry">Hay una venta pendiente de confirmación. Reintenta para comprobar si se registró sin duplicarla.</string>
-    <string name="sale_no_products">No hay productos con existencias confirmadas.</string>
+    <string name="sale_no_products">No hay productos con existencias confirmadas. En Inventario, registra y confirma una entrada de stock antes de vender.</string>
     <string name="sale_beta_pdf">Abrir boleta de prueba</string>
     <string name="sale_beta_send">Enviar a SUNAT BETA</string>
     <string name="sale_beta_check">Consultar respuesta de SUNAT BETA</string>

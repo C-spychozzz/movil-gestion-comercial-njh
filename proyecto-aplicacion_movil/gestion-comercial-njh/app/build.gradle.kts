@@ -3,12 +3,19 @@ plugins {
     alias(libs.plugins.google.services) apply false
 }
 
-if (file("google-services.json").isFile) apply(plugin = "com.google.gms.google-services")
+val pruebasAisladas = providers.gradleProperty("njhPruebasAisladas").orNull == "true"
+val autenticacionLocal = pruebasAisladas || providers.gradleProperty("njhAutenticacionLocal").orNull == "true"
+val recursosReleasePruebas = providers.gradleProperty("njhReleasePruebasRes").orNull
+if (!pruebasAisladas && recursosReleasePruebas == null && file("google-services.json").isFile)
+    apply(plugin = "com.google.gms.google-services")
 
 val apiUrl = providers.gradleProperty("njhApiUrl").orElse("").get()
 require(apiUrl.isEmpty() || (apiUrl.startsWith("https://") && apiUrl.endsWith("/") &&
         apiUrl.none { it.isWhitespace() || it == '"' || it == '\\' })) {
     "njhApiUrl debe ser una URL HTTPS terminada en /."
+}
+require(recursosReleasePruebas == null || (!pruebasAisladas && apiUrl.isNotEmpty())) {
+    "Release de pruebas requiere su URL HTTPS y usa Firebase."
 }
 
 android {
@@ -29,11 +36,25 @@ android {
 
     buildTypes {
         release {
+            proguardFile("proguard-rules.pro")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
+        if (recursosReleasePruebas != null) {
+            create("releasePruebas") {
+                initWith(getByName("release"))
+                applicationIdSuffix = ".releasepruebas"
+                signingConfig = signingConfigs.getByName("debug")
+                proguardFile("proguard-release-pruebas.pro")
+                testProguardFile("proguard-instrumentacion.pro")
+            }
+        }
+    }
+    if (recursosReleasePruebas != null) {
+        sourceSets.getByName("releasePruebas").res.directories.add(recursosReleasePruebas)
+        testBuildType = "releasePruebas"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -49,10 +70,11 @@ android {
         buildConfigField("boolean", "AUTENTICACION_LOCAL", "false")
     }
     buildTypes.getByName("debug") {
-        buildConfigField("String", "API_URL", "\"http://127.0.0.1:5044/\"")
+        if (pruebasAisladas) applicationIdSuffix = ".pruebas"
+        val puertoLocal = if (pruebasAisladas) 5045 else 5044
+        buildConfigField("String", "API_URL", "\"http://127.0.0.1:$puertoLocal/\"")
         buildConfigField("boolean", "MODO_LOCAL", "true")
-        buildConfigField("boolean", "AUTENTICACION_LOCAL", providers.gradleProperty("njhAutenticacionLocal")
-            .map { (it == "true").toString() }.orElse("false").get())
+        buildConfigField("boolean", "AUTENTICACION_LOCAL", autenticacionLocal.toString())
     }
 }
 
@@ -75,6 +97,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.gson)
     implementation(libs.maplibre)
+    implementation("com.github.PhilJay.MPAndroidChart:MPChartLib:v4.0.1")
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

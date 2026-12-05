@@ -32,7 +32,7 @@ public sealed partial class InventarioSql
             if (nuevo)
             {
                 db.Add(new ReportePdf(acceso.IdUsuario, entrada.IdSolicitud, tipo, filtros, "PENDIENTE",
-                    bucket, $"documentos/reportes/{Guid.NewGuid():D}.pdf", DateTime.UtcNow));
+                    imagenStorage.Referencia(bucket, $"documentos/reportes/{Guid.NewGuid():D}.pdf"), DateTime.UtcNow));
                 await db.SaveChangesAsync(ct);
             }
             await reserva.CommitAsync(ct);
@@ -44,12 +44,13 @@ public sealed partial class InventarioSql
         if (reporte.Estado == "DISPONIBLE") return new(200, ProyectarReporte(reporte));
         try
         {
-            if (await imagenStorage.Huella(reporte.Bucket, reporte.RutaObjeto, ct) is null)
+            var (bucketObjeto, ruta) = imagenStorage.Ubicacion(reporte.ReferenciaStorage);
+            if (await imagenStorage.Huella(bucketObjeto, ruta, ct) is null)
             {
                 var contenido = await RenderizarReporte(entrada, reporte, ct);
                 if (contenido is null || contenido.Length > MaximoImagen)
                     return Respuesta.Error(422, "REPORTE_DEMASIADO_AMPLIO");
-                await imagenStorage.Subir(reporte.Bucket, reporte.RutaObjeto, contenido, "application/pdf", ct);
+                await imagenStorage.Subir(bucketObjeto, ruta, contenido, "application/pdf", ct);
             }
         }
         catch (HttpRequestException)
@@ -78,7 +79,8 @@ public sealed partial class InventarioSql
         if (PermisoReporte(acceso, reporte.TipoReporte) is { } error) return error;
         try
         {
-            return new(200, new { url = await imagenStorage.Firmar(reporte.Bucket, reporte.RutaObjeto, ct) });
+            var (bucket, ruta) = imagenStorage.Ubicacion(reporte.ReferenciaStorage);
+            return new(200, new { url = await imagenStorage.Firmar(bucket, ruta, ct) });
         }
         catch (HttpRequestException) { return Respuesta.Error(503, "ALMACENAMIENTO_NO_DISPONIBLE"); }
     }
