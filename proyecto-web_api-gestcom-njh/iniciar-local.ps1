@@ -4,10 +4,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$api = 'proyecto-web_api-gestcom-njh\api-gestion-comercial-njh'
-$infraestructura = 'proyecto-web_api-gestcom-njh\Inventario.Infrastructure'
+$api = 'api-gestion-comercial-njh'
+$infraestructura = 'Inventario.Infrastructure'
 $paquete = 'com.example.gestion_comercial_njh'
-$firebase = Join-Path $PSScriptRoot 'proyecto-aplicacion_movil\gestion-comercial-njh\app\google-services.json'
+$raiz = Split-Path -Parent $PSScriptRoot
+$firebase = Join-Path $raiz 'proyecto-aplicacion_movil\gestion-comercial-njh\app\google-services.json'
 
 if (!(Test-Path -LiteralPath $firebase -PathType Leaf)) {
     throw 'Coloca el google-services.json de la app debug en app/google-services.json. Consulta el README.'

@@ -7,6 +7,7 @@ Desde `proyecto-web_api-gestcom-njh`, usa una base nueva si todavía no has comp
 ```powershell
 dotnet build
 dotnet test
+dotnet tool restore
 
 $env:ConnectionStrings__Inventario = 'Server=(localdb)\MSSQLLocalDB;Database=NJH_ValidacionLocal;Integrated Security=true'
 dotnet ef database update --project Inventario.Infrastructure --startup-project api-gestion-comercial-njh
