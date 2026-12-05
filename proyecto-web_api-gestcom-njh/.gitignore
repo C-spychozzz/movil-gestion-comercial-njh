@@ -6,7 +6,5 @@ TestResults/
 *.user
 *.suo
 
-# Bases de datos y configuración local
-*.mdf
-*.ldf
+# Configuración local
 appsettings.Local.json
