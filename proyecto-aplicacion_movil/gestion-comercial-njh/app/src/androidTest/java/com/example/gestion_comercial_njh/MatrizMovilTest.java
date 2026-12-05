@@ -220,6 +220,7 @@ public class MatrizMovilTest {
             fijarFecha(R.id.to, hoy.plusDays(3));
             esperar(escenario, a -> a.vm.estado().reporteMovimientos != null && a.vm.estado().reporteMovimientos.isEmpty());
             onView(withText(R.string.empty_results)).check(matches(isDisplayed()));
+            onView(withId(R.id.export_pdf)).check(matches(org.hamcrest.Matchers.not(isEnabled())));
             pulsarId(R.id.clear);
             esperar(escenario, a -> a.vm.estado().reporteMovimientos != null && a.vm.estado().reporteMovimientos.size() == 30);
             informar("REPORTES: stock y movimientos, producto específico, fechas invertidas, rango vacío, limpiar y paginar");
@@ -1003,6 +1004,7 @@ public class MatrizMovilTest {
             onView(withId(R.id.back)).check(MatrizMovilTest::pulsar);
             onView(withContentDescription(R.string.back)).check(MatrizMovilTest::pulsar);
             irPorMenu(R.id.reports);
+            esperar(escenario, a -> a.findViewById(R.id.export_pdf) != null && a.findViewById(R.id.export_pdf).isEnabled());
             onView(withId(R.id.export_pdf)).check(MatrizMovilTest::pulsar);
             esperarVisorPdf();
         }

@@ -3,6 +3,7 @@
     <LinearLayout style="@style/NjhBody">
         <TextView android:id="@+id/name" style="@style/NjhHeading" tools:text="@string/preview_product" />
         <TextView android:id="@+id/sku" style="@style/NjhText" tools:text="@string/preview_sku" />
+        <TextView android:id="@+id/product_category" style="@style/NjhText" />
         <com.google.android.material.card.MaterialCardView android:id="@+id/stock_card" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="@dimen/section"
             app:cardBackgroundColor="@color/njh_stock" app:cardCornerRadius="@dimen/radius_stock"
@@ -11,20 +12,27 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical">
                     <TextView style="@style/NjhText" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/gap" android:textStyle="bold"
+                        android:accessibilityHeading="true"
                         android:text="@string/confirmed_stock" android:textColor="@color/njh_on_stock" />
                     <ImageView android:layout_width="@dimen/stock_icon" android:layout_height="@dimen/stock_icon"
                         android:importantForAccessibility="no" android:src="@drawable/njh_inventory_2" app:tint="@color/njh_on_stock" />
                 </LinearLayout>
                 <TextView android:id="@+id/stock" style="@style/NjhText" android:textColor="@color/njh_on_stock"
-                    android:textSize="@dimen/stock_size" android:fontFeatureSettings="tnum" tools:text="@string/preview_stock" />
-                <TextView android:id="@+id/stock_time" style="@style/NjhText" android:textColor="@color/njh_on_stock" />
+                    android:layout_marginTop="@dimen/gap" android:textSize="@dimen/stock_size"
+                    android:fontFeatureSettings="tnum" tools:text="@string/preview_stock" />
+                <TextView android:id="@+id/stock_state" style="@style/NjhText" android:layout_marginTop="@dimen/gap"
+                    android:textColor="@color/njh_on_stock" />
+                <TextView android:id="@+id/stock_time" style="@style/NjhText" android:layout_marginTop="@dimen/gap"
+                    android:textColor="@color/njh_on_stock" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         <TextView android:id="@+id/notice" style="@style/NjhNotice" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/register"
-            style="@style/NjhAction" android:text="@string/register_movement" />
+            style="@style/NjhAction" android:layout_width="wrap_content" android:text="@string/register_movement" />
         <com.google.android.material.button.MaterialButton android:id="@+id/history"
-            style="@style/NjhSecondary" android:text="@string/my_movements" />
+            style="@style/NjhSecondary" android:layout_width="wrap_content"
+            android:text="@string/my_movements" app:iconGravity="textStart" />
         <TextView android:id="@+id/price" style="@style/NjhText" android:layout_marginTop="@dimen/section" />
         <LinearLayout android:id="@+id/attributes" style="@style/NjhBody" android:padding="0dp" />
         <ImageView android:id="@+id/photo" android:layout_width="match_parent" android:layout_height="@dimen/store_map_height"
@@ -32,10 +40,14 @@
             android:contentDescription="@string/product_image" android:visibility="gone"
             tools:src="@drawable/njh_inventory_2" />
         <com.google.android.material.button.MaterialButton android:id="@+id/images" style="@style/NjhSecondary"
-            android:text="@string/product_images" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/edit" style="@style/NjhSecondary"
-            android:text="@string/edit_product" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/change_state" style="@style/NjhSecondary"
-            android:text="@string/deactivate" />
+            android:layout_width="wrap_content" android:text="@string/product_images" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:baselineAligned="false">
+            <com.google.android.material.button.MaterialButton android:id="@+id/edit" style="@style/NjhSecondary"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="@dimen/gap"
+                android:text="@string/edit_product" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/change_state" style="@style/NjhSecondary"
+                android:layout_width="0dp" android:layout_weight="1" android:text="@string/deactivate" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
