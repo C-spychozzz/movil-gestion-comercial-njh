@@ -210,7 +210,10 @@ public class PrimerRecorridoTests
             Assert.Equal("REGISTRO_HABILITADO", estado.GetProperty("estado").GetString());
             cliente.DefaultRequestHeaders.Remove("X-Identidad-Prueba");
             cliente.DefaultRequestHeaders.Add("X-Identidad-Prueba", "otro-verificado");
+            await Post("usuarios/registro", new Vinculo("Otra", "Persona"), HttpStatusCode.Forbidden);
             await Post("configuracion/inicial/propietario", new Vinculo("Otra", "Persona"), HttpStatusCode.Forbidden);
+            Assert.Equal(0, await context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM dbo.USUARIO")
+                .SingleAsync(ct));
             cliente.DefaultRequestHeaders.Remove("X-Identidad-Prueba");
             cliente.DefaultRequestHeaders.Add("X-Identidad-Prueba", "propietario");
             await Post("configuracion/inicial/propietario", new { nombres = "Ana  María", apellidos = "De la Cruz" },
@@ -220,6 +223,10 @@ public class PrimerRecorridoTests
             Assert.Equal("Ana María|De la Cruz", await context.Database.SqlQueryRaw<string>(
                 "SELECT CONCAT(nombres, N'|', apellidos) AS Value FROM dbo.USUARIO WHERE id_usuario = 1 AND nombre_usuario IS NULL")
                 .SingleAsync(ct));
+            var primerAcceso = await cliente.GetFromJsonAsync<Acceso>("/api/v1/me", ct);
+            Assert.NotNull(primerAcceso);
+            Assert.True(primerAcceso.EsPropietarioInicial);
+            Assert.Equal(new[] { "PROPIETARIO" }, primerAcceso.Roles);
 #if DEBUG
             var reinicio = scope.ServiceProvider.GetRequiredService<InventarioSql>();
             Assert.Equal(409, (await reinicio.ReiniciarPruebas("propietario", db,

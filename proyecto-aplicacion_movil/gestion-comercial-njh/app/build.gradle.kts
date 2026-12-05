@@ -6,7 +6,9 @@ plugins {
 val pruebasAisladas = providers.gradleProperty("njhPruebasAisladas").orNull == "true"
 val autenticacionLocal = pruebasAisladas || providers.gradleProperty("njhAutenticacionLocal").orNull == "true"
 val recursosReleasePruebas = providers.gradleProperty("njhReleasePruebasRes").orNull
-if (!pruebasAisladas && recursosReleasePruebas == null && file("google-services.json").isFile)
+val firebaseStaging = file("src/releasePruebas/google-services.json").isFile
+val habilitarReleasePruebas = !pruebasAisladas && (firebaseStaging || recursosReleasePruebas != null)
+if (!pruebasAisladas && recursosReleasePruebas == null && (file("google-services.json").isFile || firebaseStaging))
     apply(plugin = "com.google.gms.google-services")
 
 val apiUrl = providers.gradleProperty("njhApiUrl").orElse("").get()
@@ -42,11 +44,13 @@ android {
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
-        if (recursosReleasePruebas != null) {
+        if (habilitarReleasePruebas) {
             create("releasePruebas") {
                 initWith(getByName("release"))
                 applicationIdSuffix = ".releasepruebas"
                 signingConfig = signingConfigs.getByName("debug")
+                val urlPruebas = apiUrl.ifEmpty { "https://njh-staging.runasp.net/" }
+                buildConfigField("String", "API_URL", "\"$urlPruebas\"")
                 proguardFile("proguard-release-pruebas.pro")
                 testProguardFile("proguard-instrumentacion.pro")
             }
