@@ -63,11 +63,11 @@ public sealed partial class InventarioSql
             producto.StockMinimo, activo = true });
     }
 
-    private async Task<Respuesta?> ValidarProducto(NuevoProducto entrada, CancellationToken ct)
+    private async Task<Respuesta?> ValidarProducto(NuevoProducto entrada, CancellationToken ct, decimal? precioAnterior = null)
     {
         if (!TextoRequerido(entrada.Nombre, 150) || !ValidacionCampos.Sku(entrada.Sku) ||
-            entrada.StockMinimo < 0 || entrada.PrecioVenta is not (>= 0 and <= 9999999999999999.99m) ||
-            decimal.Round(entrada.PrecioVenta.Value, 2) != entrada.PrecioVenta.Value) return Invalido();
+             entrada.StockMinimo < 0 || entrada.PrecioVenta is not decimal precio || precio < 0 ||
+             (precio > 9999.99m && precio != precioAnterior) || decimal.Round(precio, 2) != precio) return Invalido();
         if (!await db.Set<Categoria>().AnyAsync(c => c.IdCategoria == entrada.IdCategoria && c.EstaActiva, ct))
             return Respuesta.Error(409, "CATEGORIA_NO_DISPONIBLE");
         var valores = entrada.Atributos ?? [];

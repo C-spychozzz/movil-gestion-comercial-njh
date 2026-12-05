@@ -1,7 +1,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools" style="@style/NjhScroll" tools:context=".MainActivity">
     <LinearLayout style="@style/NjhBody">
-        <TextView android:id="@+id/title" style="@style/NjhHeading" android:text="@string/new_product" />
         <TextView style="@style/NjhText" android:text="@string/required_fields" />
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/category_field" style="@style/NjhDropdown" android:hint="@string/category">
             <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/category"
@@ -19,7 +19,8 @@
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/price" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:inputType="numberDecimal" />
         </com.google.android.material.textfield.TextInputLayout>
-        <com.google.android.material.textfield.TextInputLayout style="@style/NjhField" android:hint="@string/min_stock">
+        <com.google.android.material.textfield.TextInputLayout style="@style/NjhField"
+            android:hint="@string/min_stock" app:helperText="@string/min_stock_help">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/minimum" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:inputType="number" />
         </com.google.android.material.textfield.TextInputLayout>

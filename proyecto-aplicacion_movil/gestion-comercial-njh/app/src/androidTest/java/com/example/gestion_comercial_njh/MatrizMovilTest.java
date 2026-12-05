@@ -85,8 +85,8 @@ public class MatrizMovilTest {
             escribir(R.id.quantity, "2", false);
             pulsarId(R.id.add);
             pulsarId(R.id.submit);
-            escenario.onActivity(a -> assertNotNull(a.<TextInputLayout>findViewById(R.id.payment_field).getError()));
-            escenario.onActivity(a -> seleccionarPrimeraOpcion(a.findViewById(R.id.payment)));
+            escenario.onActivity(a -> assertTrue(a.findViewById(R.id.payment_error).isShown()));
+            escenario.onActivity(MatrizMovilTest::seleccionarPrimerPago);
             pulsarId(R.id.submit);
             esperar(escenario, a -> !a.vm.estado().ocupado && !a.vm.estado().cargaCatalogo &&
                     a.vm.estado().ventaConfirmada != null);
@@ -94,7 +94,7 @@ public class MatrizMovilTest {
             escenario.onActivity(a -> assertEquals(0, a.vm.estado().ventaConfirmada.total.compareTo(new java.math.BigDecimal("9.00"))));
             pulsarId(R.id.submit);
             esperar(escenario, a -> !a.vm.estado().ocupado && a.vm.estado().ventaConfirmada == null);
-            onView(withText(R.string.sale_empty)).check(matches(isDisplayed()));
+            escenario.onActivity(a -> assertEquals(0, a.<android.view.ViewGroup>findViewById(R.id.lines).getChildCount()));
             informar("VENTA: sin stock, sin líneas, cantidad cero y superior al saldo, pago requerido, confirmación y nueva venta");
             irPorMenu(R.id.dashboard);
             esperar(escenario, a -> !a.vm.estado().ocupado && a.vm.estado().dashboard != null);
@@ -187,7 +187,6 @@ public class MatrizMovilTest {
                 assertEquals(a.findViewById(R.id.mode).getLeft(), a.findViewById(R.id.product_box).getLeft());
             });
             informar("ALINEACIÓN: el filtro Producto comparte el margen exterior del formulario y el margen interior de los campos");
-            pulsarId(R.id.apply);
             esperar(escenario, a -> !a.vm.estado().ocupado && a.vm.estado().reporteStock != null &&
                     a.vm.estado().reporteStock.size() == 30);
             desplazarHasta(R.id.more);
@@ -198,8 +197,7 @@ public class MatrizMovilTest {
             escenario.onActivity(a -> assertEquals(stockEsperado, a.vm.estado().reporteStock.stream()
                     .map(fila -> fila.sku).collect(java.util.stream.Collectors.toList())));
             seleccionarFiltroProducto(escenario, "Cuaderno de historial");
-            pulsarId(R.id.apply);
-            esperar(escenario, a -> !a.vm.estado().ocupado && a.vm.estado().reporteStock.size() == 1);
+            esperar(escenario, a -> a.vm.estado().reporteStock != null && a.vm.estado().reporteStock.size() == 1);
             onView(withText("Cuaderno de historial")).check(matches(isDisplayed()));
             desplazarHasta(R.id.report_movements);
             onView(withId(R.id.report_movements)).check((control, error) -> {
@@ -208,7 +206,6 @@ public class MatrizMovilTest {
                 control.performClick();
                 assertTrue(((android.widget.RadioButton) control).isChecked());
             });
-            pulsarId(R.id.apply);
             esperar(escenario, a -> !a.vm.estado().ocupado && a.vm.estado().reporteMovimientos != null &&
                     a.vm.estado().reporteMovimientos.size() == 30);
             desplazarHasta(R.id.more);
@@ -219,14 +216,12 @@ public class MatrizMovilTest {
             var hoy = java.time.LocalDate.now();
             fijarFecha(R.id.from, hoy.plusDays(2));
             fijarFecha(R.id.to, hoy.plusDays(1));
-            pulsarId(R.id.apply);
             onView(withText(R.string.date_range_error)).check(matches(isDisplayed()));
             fijarFecha(R.id.to, hoy.plusDays(3));
-            pulsarId(R.id.apply);
-            esperar(escenario, a -> !a.vm.estado().ocupado && a.vm.estado().reporteMovimientos.isEmpty());
+            esperar(escenario, a -> a.vm.estado().reporteMovimientos != null && a.vm.estado().reporteMovimientos.isEmpty());
             onView(withText(R.string.empty_results)).check(matches(isDisplayed()));
             pulsarId(R.id.clear);
-            esperar(escenario, a -> !a.vm.estado().ocupado && a.vm.estado().reporteMovimientos.size() == 30);
+            esperar(escenario, a -> a.vm.estado().reporteMovimientos != null && a.vm.estado().reporteMovimientos.size() == 30);
             informar("REPORTES: stock y movimientos, producto específico, fechas invertidas, rango vacío, limpiar y paginar");
 
             irPorMenu(R.id.inventory);
@@ -893,7 +888,7 @@ public class MatrizMovilTest {
         irPorMenu(R.id.inventory);
         esperar(escenario, a -> !a.vm.estado().cargaCatalogo && a.findViewById(R.id.create_product).isShown());
         pulsarId(R.id.category);
-        pulsarDialogo(R.string.add_category);
+        onView(withContentDescription(R.string.add_category)).inRoot(isDialog()).check(MatrizMovilTest::pulsar);
         String categoria = "Prueba " + sku.replace('-', ' ');
         escribir(R.id.name, categoria, true);
         pulsarDialogo(R.string.save);
@@ -1243,11 +1238,12 @@ public class MatrizMovilTest {
             assertTrue(a.findViewById(R.id.category).performClick());
         });
         if (!puedeCrear) {
-            onView(withText(R.string.add_category)).inRoot(isDialog()).check(doesNotExist());
+            onView(withContentDescription(R.string.add_category)).inRoot(isDialog())
+                    .check(matches(withEffectiveVisibility(Visibility.GONE)));
             onView(withText(R.string.cancel)).inRoot(isDialog()).check(MatrizMovilTest::pulsar);
             return;
         }
-        onView(withText(R.string.add_category)).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withContentDescription(R.string.add_category)).inRoot(isDialog()).check(matches(isDisplayed()))
                 .check(MatrizMovilTest::pulsar);
         onView(withText(R.string.save)).inRoot(isDialog()).check(MatrizMovilTest::pulsar);
         onView(withId(R.id.name)).inRoot(isDialog()).check((control, error) -> {
@@ -1281,12 +1277,22 @@ public class MatrizMovilTest {
             cantidad.setText("1");
             assertTrue(a.findViewById(R.id.add).performClick());
             assertTrue(a.findViewById(R.id.submit).performClick());
-            assertNotNull(a.<TextInputLayout>findViewById(R.id.payment_field).getError());
-            seleccionarPrimeraOpcion(a.findViewById(R.id.payment));
+            assertTrue(a.findViewById(R.id.payment_error).isShown());
+            seleccionarPrimerPago(a);
             assertTrue(a.findViewById(R.id.submit).performClick());
         });
         esperar(escenario, a -> a.findViewById(R.id.receipt).isShown() && a.vm.estado().ventaConfirmada != null);
         escenario.onActivity(a -> assertEquals(0, a.vm.estado().ventaConfirmada.total.compareTo(new java.math.BigDecimal("12.50"))));
+        pulsarId(R.id.sale_actions);
+        onView(withText(R.string.sale_show_detail)).check(MatrizMovilTest::pulsar);
+        onView(withText(R.string.sale_lines)).inRoot(isDialog()).check(matches(isDisplayed()));
+        pulsarDialogo(android.R.string.ok);
+    }
+
+    private static void seleccionarPrimerPago(MainActivity activity) {
+        var opciones = activity.<android.view.ViewGroup>findViewById(R.id.payment_options);
+        assertTrue(opciones.getChildCount() > 0);
+        assertTrue(opciones.getChildAt(0).performClick());
     }
 
     private static void pulsar(android.view.View control, androidx.test.espresso.NoMatchingViewException error) {

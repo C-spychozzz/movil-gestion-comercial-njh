@@ -51,7 +51,7 @@ public sealed partial class InventarioSql
         if (acceso.Requiere("PRODUCTO.EDITAR") is { } error) return error;
         var fila = await BloquearProducto(producto, ct);
         if (fila is null) return Respuesta.Error(404, "PRODUCTO_NO_ENCONTRADO");
-        if (await ValidarProducto(datos, ct) is { } invalido) return invalido;
+        if (await ValidarProducto(datos, ct, fila.PrecioVenta) is { } invalido) return invalido;
         await db.Set<ProductoAtributo>().Where(v => v.IdProducto == producto).ExecuteDeleteAsync(ct);
         try
         {

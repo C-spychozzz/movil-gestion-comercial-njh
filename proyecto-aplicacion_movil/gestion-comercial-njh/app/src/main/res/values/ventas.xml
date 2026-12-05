@@ -5,11 +5,15 @@
     <string name="sale_product">Producto</string>
     <string name="sale_quantity">Cantidad</string>
     <string name="sale_payment">Método de pago</string>
-    <string name="sale_add_line">Añadir al detalle</string>
+    <string name="sale_add_line">Añadir producto</string>
     <string name="sale_remove_line">Quitar</string>
     <string name="sale_remove_named">Quitar %1$s</string>
     <string name="sale_lines">Detalle de la venta</string>
-    <string name="sale_empty">Aún no has añadido productos.</string>
+    <string name="sale_show_detail">Ver detalle</string>
+    <string name="sale_actions">Opciones de la venta</string>
+    <string name="sale_detail_line">%1$s · %2$d × S/ %3$s = S/ %4$s</string>
+    <string name="sale_open_inventory">Ir a Inventario</string>
+    <string name="sale_checking_confirmation">Comprobando si la API registró la venta…</string>
     <string name="sale_need_lines">Añade al menos un producto.</string>
     <string name="sale_register">Registrar venta</string>
     <string name="sale_choose_product">Elige un producto de la lista.</string>
@@ -19,8 +23,7 @@
     <string name="sale_product_label">%1$s (%2$s)</string>
     <string name="sale_product_id">Producto %1$d</string>
     <string name="sale_confirmed">Venta %1$d registrada · S/ %2$s</string>
-    <string name="sale_pending_retry">Hay una venta pendiente de confirmación. Reintenta para comprobar si se registró sin duplicarla.</string>
-    <string name="sale_no_products">No hay productos con existencias confirmadas. En Inventario, registra y confirma una entrada de stock antes de vender.</string>
+    <string name="sale_no_products">No hay stock confirmado. Abre el producto en Inventario y registra una entrada de stock.</string>
     <string name="sale_beta_pdf">Abrir boleta de prueba</string>
     <string name="sale_beta_send">Enviar a SUNAT BETA</string>
     <string name="sale_beta_check">Consultar respuesta de SUNAT BETA</string>

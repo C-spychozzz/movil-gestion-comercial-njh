@@ -70,6 +70,12 @@ public final class MainActivity extends AppCompatActivity {
             handler.postDelayed(this, 30000);
         }
     };
+    private final Runnable actualizarVista = new Runnable() {
+        @Override public void run() {
+            vm.actualizarVistaActiva();
+            handler.postDelayed(this, 5000);
+        }
+    };
     private final ConnectivityManager.NetworkCallback red = new ConnectivityManager.NetworkCallback() {
         @Override public void onAvailable(@NonNull Network network) { runOnUiThread(() -> vm.conexion(true)); }
         @Override public void onLost(@NonNull Network network) {
@@ -195,10 +201,12 @@ public final class MainActivity extends AppCompatActivity {
     @Override protected void onResume() {
         super.onResume();
         revisarCorreo.run();
+        handler.postDelayed(actualizarVista, 5000);
     }
 
     @Override protected void onPause() {
         handler.removeCallbacks(revisarCorreo);
+        handler.removeCallbacks(actualizarVista);
         super.onPause();
     }
 

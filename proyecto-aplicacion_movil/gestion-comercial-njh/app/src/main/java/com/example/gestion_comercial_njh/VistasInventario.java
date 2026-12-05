@@ -149,19 +149,24 @@ final class VistasInventario {
         ids.add(0, 0);
         var nombres = new ArrayList<>(categorias.values());
         nombres.add(0, vista.getString(R.string.all_categories));
-        var dialogo = new MaterialAlertDialogBuilder(vista).setTitle(R.string.category)
+        var titulo = com.example.gestion_comercial_njh.databinding.DialogCategoryTitleBinding.inflate(inflater);
+        boolean gestion = e.enLinea && !e.ocupado && "INVENTARIO".equals(e.destino);
+        var dialogo = new MaterialAlertDialogBuilder(vista).setCustomTitle(titulo.getRoot())
                 .setSingleChoiceItems(nombres.toArray(new String[0]), ids.indexOf(vm.estado().categoria), (d, i) -> {
                     vm.estado().categoria = ids.get(i);
                     vm.emitir();
                     d.dismiss();
-                }).setNegativeButton(R.string.cancel, null);
-        if (e.enLinea && !e.ocupado && "INVENTARIO".equals(e.destino)) {
-            if (e.permite(NUEVA_CATEGORIA))
-                dialogo.setPositiveButton(R.string.add_category, (d, i) -> new VistasGestion(vista).editarCategoria(null));
-            if (VistasGestion.puedeGestionar(e))
-                dialogo.setNeutralButton(R.string.manage_catalog, (d, i) -> vm.gestionCatalogo());
-        }
-        dialogo.show();
+                }).setNeutralButton(R.string.cancel, null);
+        if (gestion && VistasGestion.puedeGestionar(e))
+            dialogo.setPositiveButton(R.string.manage_catalog, (d, i) -> vm.gestionCatalogo());
+        var abierto = dialogo.create();
+        visible(titulo.createCategory, gestion && e.permite(NUEVA_CATEGORIA));
+        titulo.createCategory.setTooltipText(vista.getString(R.string.add_category));
+        titulo.createCategory.setOnClickListener(v -> {
+            abierto.dismiss();
+            new VistasGestion(vista).editarCategoria(null);
+        });
+        abierto.show();
     }
 
     void nuevo() {
@@ -169,17 +174,20 @@ final class VistasInventario {
         obligatorio(b.categoryField);
         obligatorio(b.skuField);
         obligatorio(b.nameField);
-        obligatorio(b.priceField);
+        var editar = vm.estado().editar;
+        var precioValidado = new VistasAcceso.CampoValidado(b.priceField, b.price,
+                valor -> ValidacionCampos.precioReferencial(valor) || (editar != null &&
+                        editar.precioVenta.toPlainString().equals(valor)) ? 0 : R.string.price_limit);
+        CampoNumerico.flechas(b.price, R.string.price, BigDecimal.ZERO, new BigDecimal("9999.99"), BigDecimal.ONE);
+        CampoNumerico.unidades(b.minimum, R.string.min_stock, 0);
         var categorias = vm.estado().categorias;
         var nombres = new ArrayList<String>();
         for (Categoria c : categorias) nombres.add(c.nombre);
         b.category.setAdapter(opciones(nombres));
-        var editar = vm.estado().editar;
         var definiciones = vm.estado().gestion.vinculados;
         var campos = new LinkedHashMap<Atributo, FormCategoryBinding>();
         var borradores = new LinkedHashMap<Integer, String>();
         if (editar != null) {
-            b.title.setText(R.string.edit_product);
             b.sku.setText(editar.sku);
             b.name.setText(editar.nombre);
             b.price.setText(editar.precioVenta.toPlainString());
@@ -214,12 +222,13 @@ final class VistasInventario {
         }
         if (elegida[0] < 0 && categorias.size() == 1) seleccionar.accept(0);
         b.submit.setOnClickListener(v -> {
+            if (!precioValidado.validar()) return;
             try {
                 BigDecimal precio = decimalOpcional(b.price);
                 String stock = texto(b.minimum);
                 if (!stock.isEmpty() && !stock.matches("0|[1-9][0-9]{0,9}")) throw new IllegalArgumentException();
                 int minimo = stock.isEmpty() ? 0 : Integer.parseInt(stock);
-                if (elegida[0] < 0 || precio == null || !ValidacionCampos.decimal(texto(b.price).replace(',', '.'), 16, 2) ||
+                if (elegida[0] < 0 || precio == null ||
                         !ValidacionCampos.sku(texto(b.sku)) || !ValidacionCampos.texto(texto(b.name), 150))
                     throw new IllegalArgumentException();
                 var alta = new AltaProducto(categorias.get(elegida[0]).idCategoria, texto(b.sku), texto(b.name), precio, minimo);
@@ -326,6 +335,7 @@ final class VistasInventario {
         var b = ScreenMovementBinding.inflate(inflater);
         obligatorio(b.conceptField);
         obligatorio(b.quantityBox);
+        CampoNumerico.unidades(b.quantity, R.string.quantity, 1);
         obligatorio(b.reasonBox);
         List<Concepto> disponibles = new ArrayList<>();
         var borrador = vm.estado();
@@ -443,8 +453,8 @@ final class VistasInventario {
             else b.message.setText(i.automatico ? R.string.pending_help : R.string.manual_pending_help);
             boolean enEspera = estado == R.string.pending_confirm || estado == R.string.pending_send;
             boolean registro = e.permite(c.permiso) && e.permite(STOCK);
-            visible(b.retry, !i.automatico && enEspera && e.enLinea && (registro || estado == R.string.pending_confirm && e.permite(PROPIO)));
-            b.retry.setText(registro ? R.string.retry_online : R.string.query_confirm);
+            visible(b.retry, !i.automatico && enEspera && e.enLinea && registro && estado != R.string.pending_confirm);
+            b.retry.setText(R.string.retry_online);
             b.retry.setEnabled(!e.ocupado);
             visible(b.correct, estado == R.string.rejected && i.movimiento.idMovimientoReferencia == null &&
                     e.producto() != null && conceptos(e.producto()).contains(c));
@@ -664,7 +674,6 @@ final class VistasInventario {
         b.inventory.setOnClickListener(v -> vm.destino("INVENTARIO"));
         vista.mostrar(b.getRoot(), () -> {
             var e = vm.estado();
-            b.title.setText(tituloDestino(e.destino));
             visible(b.inventory, e.permite(CATALOGO));
             boolean disponible = e.acceso != null && e.acceso.opcionesMenu.stream().anyMatch(o -> o.codigo.equals(e.destino));
             if (!disponible) b.status.setText(R.string.no_access);

@@ -1,4 +1,5 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/NjhScroll" tools:context=".MainActivity">
     <LinearLayout style="@style/NjhBody">
         <TextView android:id="@+id/business" style="@style/NjhSection" />
@@ -6,8 +7,8 @@
         <TextView android:id="@+id/phone" style="@style/NjhText" />
         <TextView android:id="@+id/coordinates" style="@style/NjhText" />
         <com.google.android.material.button.MaterialButton android:id="@+id/map" style="@style/NjhSecondary"
-            android:text="@string/store_location" />
+            android:text="@string/store_location" app:icon="@drawable/njh_location_pin" app:iconGravity="textEnd" />
         <com.google.android.material.button.MaterialButton android:id="@+id/edit" style="@style/NjhSecondary"
-            android:text="@string/edit_business" />
+            android:text="@string/edit_business" app:icon="@drawable/njh_edit" app:iconGravity="textEnd" />
     </LinearLayout>
 </ScrollView>

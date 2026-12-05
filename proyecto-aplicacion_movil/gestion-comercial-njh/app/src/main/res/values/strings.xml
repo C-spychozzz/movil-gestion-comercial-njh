@@ -54,7 +54,12 @@
     <string name="check_email_help">Abre el enlace más reciente y vuelve a NJH App.</string>
     <string name="roles">Crear roles</string>
     <string name="business">Nombre del negocio</string>
-    <string name="initial_business_name">Nombre comercial</string>
+    <string name="initial_business_name">Nombre del negocio</string>
+    <string name="number_decrease">Disminuir: %1$s</string>
+    <string name="number_increase">Aumentar: %1$s</string>
+    <string name="price_limit">Usa hasta 4 dígitos enteros y 2 decimales.</string>
+    <string name="min_stock_help">Umbral de alerta. Las existencias se registran como entrada.</string>
+    <string name="business_mark_action">Imagen</string>
     <string name="remove_business_mark">Quitar imagotipo</string>
     <string name="edit_coordinates">Cambiar ubicación</string>
     <string name="manual_coordinates">Ingresar coordenadas</string>
@@ -132,7 +137,7 @@
     <string name="name">Nombre</string>
     <string name="new_product">Nuevo producto</string>
     <string name="new_category">Nueva categoría</string>
-    <string name="add_category">+ Categoría</string>
+    <string name="add_category">Crear categoría</string>
     <string name="edit_roles">Editar permisos de roles</string>
     <string name="role_permissions_saved">Permisos guardados</string>
     <string name="price">Precio referencial</string>
@@ -213,8 +218,7 @@
     <string name="discard">Salir del formulario</string>
     <string name="discard_message">Los datos de este formulario aún no se han guardado.</string>
     <string name="manual_pending_help">Guardado aquí. Reintenta en línea para enviar este movimiento.</string>
-    <string name="manual_uncertain_help">Reintenta en línea para comprobar el mismo intento.</string>
-    <string name="query_confirm">Consultar confirmación</string>
+    <string name="manual_uncertain_help">La app comprobará la confirmación al recuperar la conexión.</string>
     <string name="inventory_summary">Existencias confirmadas</string>
     <string name="inventory_count">%1$d productos activos</string>
     <string name="view_inventory">Ver inventario</string>
@@ -251,7 +255,6 @@
     <string name="from_date">Desde</string>
     <string name="to_date">Hasta</string>
     <string name="date_value">%1$s: %2$s</string>
-    <string name="query">Consultar</string>
     <string name="more_results">Ver más resultados</string>
     <string name="no_events">Sin eventos de auditoría.</string>
     <string name="loading_events">Cargando auditoría…</string>
@@ -266,7 +269,6 @@
     <string name="map_loading">Cargando mapa…</string>
     <string name="map_error">No se pudo cargar el mapa. Puedes consultar la dirección indicada.</string>
     <string name="map_no_location">Todavía no se registró la ubicación de la tienda.</string>
-    <string name="report_ready">Elige el tipo de reporte y pulsa Consultar.</string>
     <string name="no_confirmed_local">No hay movimientos confirmados guardados en este dispositivo.</string>
     <string name="store_directions">Cómo llegar</string>
     <string name="no_map_app">No hay una app de mapas disponible. Puedes consultar la dirección indicada.</string>

@@ -2,7 +2,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/NjhScroll" tools:context=".MainActivity">
     <LinearLayout style="@style/NjhBody">
-        <TextView style="@style/NjhHeading" android:text="@string/business_details" />
+        <TextView android:id="@+id/setup_heading" style="@style/NjhHeading" android:text="@string/business_details" />
         <TextView style="@style/NjhText" android:text="@string/required_fields" />
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/business_field"
             style="@style/NjhField" android:hint="@string/business">
@@ -22,8 +22,18 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:inputType="phone" android:digits="0123456789" android:maxLength="9" />
         </com.google.android.material.textfield.TextInputLayout>
-        <com.google.android.material.button.MaterialButton android:id="@+id/choose_mark" style="@style/NjhSecondary"
-            android:text="@string/choose_business_mark" app:icon="@drawable/njh_business_image" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:baselineAligned="false" android:gravity="center_vertical"
+            android:layout_marginTop="@dimen/gap" android:layout_marginBottom="@dimen/gap">
+            <com.google.android.material.button.MaterialButton android:id="@+id/choose_mark" style="@style/NjhSecondary"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="@dimen/gap"
+                android:gravity="center" android:text="@string/business_mark_action"
+                app:iconGravity="textEnd" app:icon="@drawable/njh_business_image" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/map" style="@style/NjhSecondary"
+                android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+                android:text="@string/pin_location" app:iconGravity="textEnd" app:icon="@drawable/njh_location_pin" />
+        </LinearLayout>
+        <TextView android:id="@+id/location" style="@style/NjhText" android:layout_marginBottom="@dimen/gap" />
         <ImageView android:id="@+id/mark_preview" android:layout_width="match_parent"
             android:layout_height="@dimen/brand_large" android:layout_gravity="center_horizontal"
             android:background="?attr/selectableItemBackground" android:focusable="true"
@@ -31,12 +41,9 @@
             android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/remove_mark" style="@style/NjhSecondary"
             android:text="@string/remove_business_mark" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/map" style="@style/NjhSecondary"
-            android:layout_marginTop="@dimen/section" android:text="@string/pin_location" app:icon="@drawable/njh_location_pin" />
-        <TextView android:id="@+id/location" style="@style/NjhText" />
         <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/submit" style="@style/NjhAction"
-            android:text="@string/save" />
+            android:layout_marginTop="@dimen/section" android:text="@string/save" app:icon="@drawable/njh_save" />
         <com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/NjhSecondary"
             android:text="@string/back" />
     </LinearLayout>

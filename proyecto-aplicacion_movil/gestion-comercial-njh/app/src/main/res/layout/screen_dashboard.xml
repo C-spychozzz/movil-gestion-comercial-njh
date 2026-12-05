@@ -2,7 +2,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools" style="@style/NjhScroll" tools:context=".MainActivity">
     <LinearLayout style="@style/NjhBody">
-        <TextView style="@style/NjhHeading" android:text="@string/dashboard" />
         <com.google.android.material.card.MaterialCardView android:id="@+id/stock_section"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             app:cardBackgroundColor="@color/njh_stock" app:cardCornerRadius="@dimen/radius_stock"

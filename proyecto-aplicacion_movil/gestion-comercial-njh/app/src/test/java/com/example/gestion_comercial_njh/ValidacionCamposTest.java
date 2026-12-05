@@ -5,6 +5,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ValidacionCamposTest {
+    @Test public void limitaElPrecioReferencialACuatroDigitosEnteros() {
+        assertTrue(ValidacionCampos.precioReferencial("9999.99"));
+        assertTrue(ValidacionCampos.precioReferencial("1200,50"));
+        assertFalse(ValidacionCampos.precioReferencial("10000"));
+        assertFalse(ValidacionCampos.precioReferencial("1.001"));
+        assertFalse(ValidacionCampos.precioReferencial("１２"));
+    }
+
     @Test public void normalizaAcentosYConservaLaRestriccionDelCampo() {
         String nombre = ValidacionCampos.normalizar("  Papeleri\u0301a D’Ávila  ");
         assertEquals("Papelería D’Ávila", nombre);

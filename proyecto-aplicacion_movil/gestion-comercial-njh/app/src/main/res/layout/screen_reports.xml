@@ -4,7 +4,6 @@
     <LinearLayout style="@style/NjhBody">
         <com.google.android.material.button.MaterialButton android:id="@+id/export_pdf"
             style="@style/NjhAction" android:text="@string/report_open_pdf" />
-        <TextView style="@style/NjhHeading" android:text="@string/reports" />
         <RadioGroup android:id="@+id/mode" style="@style/NjhBody" android:padding="0dp">
             <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/report_stock"
                 style="@style/NjhText" android:minHeight="@dimen/touch" android:text="@string/confirmed_stock" />
@@ -24,8 +23,6 @@
                 android:text="@string/to_date" />
             <TextView android:id="@+id/filter_error" style="@style/NjhNotice" android:visibility="gone" />
         </LinearLayout>
-        <com.google.android.material.button.MaterialButton android:id="@+id/apply" style="@style/NjhAction"
-            android:text="@string/query" />
         <com.google.android.material.button.MaterialButton android:id="@+id/clear" style="@style/NjhSecondary"
             android:text="@string/clear_filters" />
         <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progress"
