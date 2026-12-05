@@ -149,7 +149,6 @@ public class PrimerRecorridoTests
             {
                 ["ConnectionStrings:Inventario"] = $@"Server=(localdb)\MSSQLLocalDB;Database={db};Integrated Security=true",
                 ["DepuracionUsb"] = "true",
-                ["ConfiguracionInicial:UidPropietario"] = "propietario",
                 ["SunatBeta:BaseDePrueba"] = db,
                 ["SunatBeta:RucEmisor"] = "20000000001",
                 ["SunatBeta:CertificadoPfx"] = pfx,
@@ -211,6 +210,8 @@ public class PrimerRecorridoTests
             cliente.DefaultRequestHeaders.Remove("X-Identidad-Prueba");
             cliente.DefaultRequestHeaders.Add("X-Identidad-Prueba", "otro-verificado");
             await Post("usuarios/registro", new Vinculo("Otra", "Persona"), HttpStatusCode.Forbidden);
+            cliente.DefaultRequestHeaders.Remove("X-Identidad-Prueba");
+            cliente.DefaultRequestHeaders.Add("X-Identidad-Prueba", "sin-verificar");
             await Post("configuracion/inicial/propietario", new Vinculo("Otra", "Persona"), HttpStatusCode.Forbidden);
             Assert.Equal(0, await context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM dbo.USUARIO")
                 .SingleAsync(ct));
