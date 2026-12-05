@@ -143,6 +143,7 @@ final class VistasInventario {
     private void mostrarFiltroCategoria(List<Categoria> disponibles) {
         var e = vm.estado();
         if (e.pantalla != Pantalla.CATALOGO || vista.isFinishing() || vista.isDestroyed()) return;
+        vista.ocultarTeclado();
         var categorias = categoriasCopia();
         for (Categoria categoria : disponibles) categorias.putIfAbsent(categoria.idCategoria, categoria.nombre);
         var ids = new ArrayList<>(categorias.keySet());
@@ -185,7 +186,7 @@ final class VistasInventario {
         for (Categoria c : categorias) nombres.add(c.nombre);
         b.category.setAdapter(opciones(nombres));
         var definiciones = vm.estado().gestion.vinculados;
-        var campos = new LinkedHashMap<Atributo, FormCategoryBinding>();
+        var campos = new LinkedHashMap<Atributo, com.google.android.material.textfield.TextInputLayout>();
         var borradores = new LinkedHashMap<Integer, String>();
         if (editar != null) {
             b.sku.setText(editar.sku);
@@ -196,26 +197,23 @@ final class VistasInventario {
         }
         int[] elegida = {-1};
         java.util.function.IntConsumer seleccionar = posicion -> {
-            for (var entrada : campos.entrySet()) borradores.put(entrada.getKey().idAtributo, texto(entrada.getValue().name));
+            for (var entrada : campos.entrySet())
+                borradores.put(entrada.getKey().idAtributo, valorAtributo(entrada.getKey(), entrada.getValue()));
             elegida[0] = posicion;
             b.category.setText(nombres.get(posicion), false);
             campos.clear();
             b.attributes.removeAllViews();
             for (Atributo a : definiciones) {
                 if (a.idCategoria != categorias.get(posicion).idCategoria) continue;
-                var campo = FormCategoryBinding.inflate(inflater, b.attributes, false);
-                campo.getRoot().setHint(a.nombre);
-                if (a.esObligatorio) obligatorio(campo.getRoot());
-                String tipo = vista.getString(VistasGestion.tipoEtiqueta(a.tipoDato));
-                campo.getRoot().setHelperText(tipo + " · " +
-                        vista.getString(a.esObligatorio ? R.string.attribute_required : R.string.attribute_optional));
-                campo.name.setText(borradores.get(a.idAtributo));
-                campo.name.setSaveEnabled(false);
+                var campo = campoAtributo(b.attributes, a, borradores.get(a.idAtributo));
                 campos.put(a, campo);
-                b.attributes.addView(campo.getRoot());
+                b.attributes.addView(campo);
             }
         };
-        b.category.setOnItemClickListener((p, v, posicion, id) -> seleccionar.accept(posicion));
+        b.category.setOnItemClickListener((p, v, posicion, id) -> {
+            vista.ocultarTeclado();
+            seleccionar.accept(posicion);
+        });
         if (editar != null) {
             for (int i = 0; i < categorias.size(); i++)
                 if (categorias.get(i).idCategoria == editar.idCategoria) { seleccionar.accept(i); break; }
@@ -235,15 +233,16 @@ final class VistasInventario {
                 alta.atributos = new ArrayList<>();
                 for (var entrada : campos.entrySet()) {
                     Atributo a = entrada.getKey();
-                    FormCategoryBinding campo = entrada.getValue();
-                    String valor = texto(campo.name);
+                    var campo = entrada.getValue();
+                    String valor = valorAtributo(a, campo);
                     if (valor.isEmpty() ? a.esObligatorio : !ValidacionCampos.atributo(valor, a.tipoDato)) {
-                        campo.getRoot().setError(vista.getString(R.string.invalid_attributes));
-                        campo.name.requestFocus();
+                        campo.setError(vista.getString(R.string.invalid_attributes));
+                        campo.getEditText().requestFocus();
                         return;
                     }
                     if (!valor.isEmpty()) alta.atributos.add(new ValorAtributo(a.idAtributo, valor));
                 }
+                vista.ocultarTeclado();
                 vm.crearProducto(alta);
             } catch (IllegalArgumentException e) { aviso(b.status, R.string.invalid_input); }
         });
@@ -255,6 +254,75 @@ final class VistasInventario {
                     categorias.isEmpty() ? R.string.no_category : error(e.error));
         }, () -> salir(texto(b.sku).length() + texto(b.name).length() + texto(b.price).length() > 0,
                 editar == null ? Pantalla.CATALOGO : Pantalla.PRODUCTO));
+    }
+
+    private com.google.android.material.textfield.TextInputLayout campoAtributo(
+            android.view.ViewGroup grupo, Atributo atributo, String valor) {
+        com.google.android.material.textfield.TextInputLayout campo;
+        if ("BOOLEANO".equals(atributo.tipoDato)) {
+            var b = com.example.gestion_comercial_njh.databinding.FormBooleanAttributeBinding.inflate(inflater, grupo, false);
+            var nombres = new ArrayList<String>();
+            nombres.add(vista.getString(R.string.attribute_yes));
+            nombres.add(vista.getString(R.string.attribute_no));
+            if (!atributo.esObligatorio) nombres.add(vista.getString(R.string.attribute_no_value));
+            b.name.setAdapter(opciones(nombres));
+            b.name.setText("true".equals(valor) ? nombres.get(0) : "false".equals(valor) ? nombres.get(1) : "", false);
+            b.name.setOnItemClickListener((p, v, posicion, id) -> b.getRoot().setError(null));
+            campo = b.getRoot();
+        } else {
+            var b = FormCategoryBinding.inflate(inflater, grupo, false);
+            campo = b.getRoot();
+            b.name.setText(valor);
+            switch (atributo.tipoDato) {
+                case "ENTERO":
+                    b.name.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+                    break;
+                case "DECIMAL":
+                    b.name.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED |
+                            android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                    break;
+                case "FECHA":
+                    b.name.setKeyListener(null);
+                    b.name.setShowSoftInputOnFocus(false);
+                    campo.setEndIconMode(com.google.android.material.textfield.TextInputLayout.END_ICON_CUSTOM);
+                    campo.setEndIconDrawable(R.drawable.njh_calendar);
+                    campo.setEndIconContentDescription(R.string.attribute_pick_date);
+                    View.OnClickListener calendario = v -> elegirFechaAtributo(b, atributo.esObligatorio);
+                    campo.setEndIconOnClickListener(calendario);
+                    b.name.setOnClickListener(calendario);
+                    break;
+                default: break;
+            }
+        }
+        campo.setHint(atributo.nombre);
+        if (atributo.esObligatorio) obligatorio(campo);
+        campo.getEditText().setSaveEnabled(false);
+        return campo;
+    }
+
+    private String valorAtributo(Atributo atributo, com.google.android.material.textfield.TextInputLayout campo) {
+        String valor = texto(campo.getEditText());
+        if ("DECIMAL".equals(atributo.tipoDato)) return valor.replace(',', '.');
+        if (!"BOOLEANO".equals(atributo.tipoDato)) return valor;
+        if (vista.getString(R.string.attribute_yes).equals(valor)) return "true";
+        return vista.getString(R.string.attribute_no).equals(valor) ? "false" : "";
+    }
+
+    private void elegirFechaAtributo(FormCategoryBinding campo, boolean requerido) {
+        vista.ocultarTeclado();
+        var fecha = java.time.LocalDate.now();
+        try { fecha = java.time.LocalDate.parse(texto(campo.name)); }
+        catch (java.time.format.DateTimeParseException ignored) {}
+        var dialogo = new android.app.DatePickerDialog(vista, (selector, anio, mes, dia) -> {
+            campo.name.setText(java.time.LocalDate.of(anio, mes + 1, dia).toString());
+            campo.getRoot().setError(null);
+        }, fecha.getYear(), fecha.getMonthValue() - 1, fecha.getDayOfMonth());
+        if (!requerido) dialogo.setButton(android.content.DialogInterface.BUTTON_NEUTRAL,
+                vista.getString(R.string.attribute_no_value), (d, cual) -> {
+                    campo.name.setText("");
+                    campo.getRoot().setError(null);
+                });
+        dialogo.show();
     }
 
     void producto() {
@@ -375,12 +443,14 @@ final class VistasInventario {
             }
             Concepto c = borrador.conceptoBorrador;
             if (c == null) return;
-            if (c.ajuste && !ValidacionCampos.texto(texto(b.reason), 500)) {
+            String motivo = c.ajuste ? ValidacionCampos.normalizar(texto(b.reason).replaceAll("\\R", " ")) : "";
+            if (c.ajuste && !ValidacionCampos.texto(motivo, 500)) {
                 b.reasonBox.setError(vista.getString(R.string.invalid_input));
                 b.reason.requestFocus();
                 return;
             }
-            vm.movimiento(c, cantidad, c.ajuste ? texto(b.reason) : "", c.ajuste ? borrador.revisionBorrador : null);
+            vista.ocultarTeclado();
+            vm.movimiento(c, cantidad, motivo, c.ajuste ? borrador.revisionBorrador : null);
         });
         vista.mostrar(b.getRoot(), () -> {
             var e = vm.estado();
@@ -692,6 +762,7 @@ final class VistasInventario {
     private void salir(boolean borrador, Pantalla volver) {
         if (vm.estado().ocupado) return;
         if (!borrador) { vm.ir(volver); return; }
+        vista.ocultarTeclado();
         new MaterialAlertDialogBuilder(vista).setTitle(R.string.discard).setMessage(R.string.discard_message)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.discard, (d, w) -> vm.ir(volver)).show();
     }

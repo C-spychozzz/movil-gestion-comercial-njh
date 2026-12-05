@@ -1,0 +1,5 @@
+<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/NjhDropdown">
+    <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/name"
+        style="@style/NjhDropdownInput" />
+</com.google.android.material.textfield.TextInputLayout>

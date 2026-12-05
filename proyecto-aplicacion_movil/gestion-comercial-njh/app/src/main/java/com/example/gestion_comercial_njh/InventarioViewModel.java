@@ -34,7 +34,7 @@ public final class InventarioViewModel extends AndroidViewModel {
     static final class Estado {
         Pantalla pantalla = Pantalla.ACCESO;
         boolean ocupado, enLinea, retomando, verificarCorreo, cargaCatalogo, errorCatalogo;
-        boolean registroTrabajador;
+        boolean registroTrabajador, sesionVencida;
         String inicio, error, destino = "INVENTARIO", operacion, consulta = "";
         int categoria;
         boolean descendente;
@@ -214,11 +214,20 @@ public final class InventarioViewModel extends AndroidViewModel {
     }
 
     void autenticar(String correo, String clave) {
+        estado.sesionVencida = false;
         ejecutar(() -> {
             if (BuildConfig.AUTENTICACION_LOCAL) repository.autenticarLocal(correo, clave, null, false);
             else repository.autenticar(correo, clave, false);
             return resolverAcceso();
         }, this::falloAcceso);
+    }
+
+    void recuperarClave(String correo, Runnable confirmado) {
+        estado.sesionVencida = false;
+        ejecutar(() -> {
+            repository.enviarRecuperacion(correo);
+            return confirmado;
+        }, error -> estado.error = error);
     }
 
     void autenticarPropietario(String correo, String clave, String nombres, String apellidos) {
@@ -965,11 +974,16 @@ public final class InventarioViewModel extends AndroidViewModel {
         }, mostrarError::accept);
     }
 
-    void cerrar() {
+    void cerrar() { cerrar(false); }
+
+    void cerrarInactivo() { cerrar(true); }
+
+    private void cerrar(boolean porInactividad) {
         ejecutar(() -> {
             repository.cerrarSesion();
             return () -> {
                 limpiarSesion();
+                estado.sesionVencida = porInactividad;
                 consultarAcceso();
             };
         }, e -> estado.error = e);
@@ -1142,7 +1156,7 @@ public final class InventarioViewModel extends AndroidViewModel {
 
     private void falloAcceso(String error) {
         estado.error = error;
-        estado.enLinea = false;
+        if ("SIN_CONEXION".equals(error)) estado.enLinea = false;
         if (repository.uid() == null) {
             estado.pantalla = Pantalla.ACCESO;
             return;

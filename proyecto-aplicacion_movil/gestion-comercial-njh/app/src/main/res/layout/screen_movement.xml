@@ -19,7 +19,9 @@
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/reason_box" style="@style/NjhField"
             android:hint="@string/reason" android:visibility="gone">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/reason"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapSentences" />
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="top|start" android:minLines="2" android:maxLines="5" android:maxLength="500"
+                android:inputType="textCapSentences|textMultiLine" />
         </com.google.android.material.textfield.TextInputLayout>
         <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/submit" style="@style/NjhAction" android:text="@string/register_movement" />

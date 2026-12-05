@@ -8,6 +8,8 @@
     <dimen name="action">56dp</dimen>
     <dimen name="brand">88dp</dimen>
     <dimen name="brand_large">168dp</dimen>
+    <dimen name="login_brand_width">224dp</dimen>
+    <dimen name="login_brand_height">132dp</dimen>
     <dimen name="drawer">280dp</dimen>
     <dimen name="catalog_detail_min_width">1008dp</dimen>
     <dimen name="radius">16dp</dimen>

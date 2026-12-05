@@ -58,7 +58,10 @@ final class VistasVentas {
         });
         b.add.setOnClickListener(v -> {
             boolean valido = productoValidado.validar() & cantidadValidada.validar();
-            if (valido) vm.lineaVenta(producto, cantidad(cantidadValidada.valor()));
+            if (valido) {
+                vista.ocultarTeclado();
+                vm.lineaVenta(producto, cantidad(cantidadValidada.valor()));
+            }
         });
         b.openInventory.setOnClickListener(v -> vm.destino("INVENTARIO"));
         b.saleActions.setOnClickListener(v -> {
@@ -76,7 +79,10 @@ final class VistasVentas {
             if (e.ventaConfirmada != null) vm.nuevaVenta();
             else if (e.lineasVenta.isEmpty()) aviso(b.status, R.string.sale_need_lines);
             else if (e.metodoPago == 0) aviso(b.paymentError, R.string.sale_choose_payment);
-            else vm.registrarVenta();
+            else {
+                vista.ocultarTeclado();
+                vm.registrarVenta();
+            }
         });
         vista.mostrar(b.getRoot(), () -> {
             var e = vm.estado();

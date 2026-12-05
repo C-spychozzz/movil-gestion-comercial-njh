@@ -127,6 +127,15 @@ public final class InventarioRepository {
         esperar(user.sendEmailVerification());
     }
 
+    public void enviarRecuperacion(String correo) throws Fallo, InterruptedException {
+        if (auth == null) throw new Fallo(0, "FIREBASE_SIN_CONFIGURAR", null);
+        try {
+            esperar(auth.sendPasswordResetEmail(correo));
+        } catch (Fallo e) {
+            if (!"ERROR_USER_NOT_FOUND".equals(e.codigo)) throw e;
+        }
+    }
+
     public boolean correoVerificado() throws Fallo, InterruptedException {
         var user = usuario();
         if (user == null) throw new Fallo(401, "SESION_NO_VALIDA", null);

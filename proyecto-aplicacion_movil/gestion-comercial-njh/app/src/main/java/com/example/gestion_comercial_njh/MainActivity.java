@@ -54,6 +54,9 @@ public final class MainActivity extends AppCompatActivity {
     private String menuVisible = "";
     private ConnectivityManager conectividad;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private String cuentaEnUso;
+    private long ultimoUso;
+    private final Runnable verificarInactividad = this::programarInactividad;
     private final Runnable revisarCorreo = new Runnable() {
         @Override public void run() {
             vm.revisarVerificacion();
@@ -202,12 +205,39 @@ public final class MainActivity extends AppCompatActivity {
         super.onResume();
         revisarCorreo.run();
         handler.postDelayed(actualizarVista, 5000);
+        programarInactividad();
     }
 
     @Override protected void onPause() {
         handler.removeCallbacks(revisarCorreo);
         handler.removeCallbacks(actualizarVista);
+        handler.removeCallbacks(verificarInactividad);
+        if (cuentaEnUso != null) tiemposSesion().edit().putLong(cuentaEnUso, ultimoUso).apply();
         super.onPause();
+    }
+
+    @Override public void onUserInteraction() {
+        super.onUserInteraction();
+        if (cuentaEnUso == null) return;
+        long ahora = System.currentTimeMillis();
+        if (VigenciaSesion.restante(ultimoUso, ahora) > 0) ultimoUso = ahora;
+        else programarInactividad();
+    }
+
+    private android.content.SharedPreferences tiemposSesion() {
+        return getSharedPreferences("njh_vigencia_sesion", MODE_PRIVATE);
+    }
+
+    private void programarInactividad() {
+        handler.removeCallbacks(verificarInactividad);
+        if (cuentaEnUso == null) return;
+        long restante = VigenciaSesion.restante(ultimoUso, System.currentTimeMillis());
+        if (restante > 0) handler.postDelayed(verificarInactividad, restante);
+        else if (vm.estado().ocupado) handler.postDelayed(verificarInactividad, 1000);
+        else {
+            ocultarTeclado();
+            vm.cerrarInactivo();
+        }
     }
 
     @Override protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
@@ -222,6 +252,18 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderizar(InventarioViewModel.Estado estado) {
+        String uid = estado.acceso != null && estado.acceso.activo() ? estado.acceso.uid : null;
+        if (!java.util.Objects.equals(cuentaEnUso, uid)) {
+            if (cuentaEnUso != null) tiemposSesion().edit().remove(cuentaEnUso).apply();
+            cuentaEnUso = uid;
+            handler.removeCallbacks(verificarInactividad);
+            if (uid != null) {
+                ultimoUso = tiemposSesion().getLong(uid, System.currentTimeMillis());
+                tiemposSesion().edit().putLong(uid, ultimoUso).apply();
+                if (getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+                    handler.post(verificarInactividad);
+            }
+        }
         handler.removeCallbacks(revisarCorreo);
         if (vm.esperandoVerificacion() && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
             handler.postDelayed(revisarCorreo, 5000);
@@ -325,13 +367,7 @@ public final class MainActivity extends AppCompatActivity {
         String negocio = e.copia != null && e.copia.negocio != null ? e.copia.negocio.nombreComercial : nombreMarca();
         visible(header.brand.getRoot(), negocio != null && !negocio.isEmpty());
         header.brand.businessName.setText(negocio);
-        var imagen = cargarImagotipo(imagotipoGuardado());
-        if (imagen != fuenteMarcaPanel) {
-            fuenteMarcaPanel = imagen;
-            marcaPanel = recortarMargenTransparente(imagen);
-        }
-        header.brand.mark.setImageBitmap(marcaPanel);
-        visible(header.brand.mark, marcaPanel != null);
+        cargarMarcaRecortada(header.brand.mark);
         var clave = new StringBuilder();
         for (Opcion o : e.acceso.opcionesMenu)
             clave.append(':').append(o.codigo).append(o.requiereConexion);
@@ -375,10 +411,10 @@ public final class MainActivity extends AppCompatActivity {
         if (!panelFijo) binding.drawer.closeDrawer(GravityCompat.START);
     }
 
-    private void ocultarTeclado() {
-        androidx.core.view.WindowCompat.getInsetsController(getWindow(), binding.getRoot())
-                .hide(WindowInsetsCompat.Type.ime());
+    void ocultarTeclado() {
         if (getCurrentFocus() instanceof android.widget.EditText) getCurrentFocus().clearFocus();
+        androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .hide(WindowInsetsCompat.Type.ime());
     }
 
     private boolean principal(Pantalla p) {
@@ -402,9 +438,15 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
-    void seleccionarImagen() { seleccionarImagen.launch(new String[]{"image/png", "image/jpeg", "image/webp"}); }
+    void seleccionarImagen() {
+        ocultarTeclado();
+        seleccionarImagen.launch(new String[]{"image/png", "image/jpeg", "image/webp"});
+    }
 
-    void seleccionarImagotipo() { seleccionarImagotipo.launch(new String[]{"image/png", "image/jpeg", "image/webp"}); }
+    void seleccionarImagotipo() {
+        ocultarTeclado();
+        seleccionarImagotipo.launch(new String[]{"image/png", "image/jpeg", "image/webp"});
+    }
 
     private android.content.SharedPreferences marca() { return getSharedPreferences("njh_marca", MODE_PRIVATE); }
     String nombreMarca() { return marca().getString("nombre", ""); }
@@ -455,7 +497,17 @@ public final class MainActivity extends AppCompatActivity {
     void mostrarMarca(com.example.gestion_comercial_njh.databinding.BrandSignatureBinding marca, String nombre) {
         visible(marca.getRoot(), nombre != null && !nombre.isEmpty());
         marca.businessName.setText(nombre);
-        mostrarImagotipo(marca.mark, imagotipoGuardado());
+        cargarMarcaRecortada(marca.mark);
+    }
+
+    private void cargarMarcaRecortada(android.widget.ImageView imagen) {
+        var bitmap = cargarImagotipo(imagotipoGuardado());
+        if (bitmap != fuenteMarcaPanel) {
+            fuenteMarcaPanel = bitmap;
+            marcaPanel = recortarMargenTransparente(bitmap);
+        }
+        imagen.setImageBitmap(marcaPanel);
+        visible(imagen, marcaPanel != null);
     }
 
     void mostrarImagotipo(android.widget.ImageView imagen, String uri) {
@@ -498,6 +550,7 @@ public final class MainActivity extends AppCompatActivity {
 
     void abrirImagotipo(String uri) {
         if (uri == null) return;
+        ocultarTeclado();
         var bitmap = leerImagotipo(uri, 2048);
         if (bitmap == null) {
             android.widget.Toast.makeText(this, R.string.business_mark_unavailable, android.widget.Toast.LENGTH_SHORT).show();
@@ -585,6 +638,7 @@ public final class MainActivity extends AppCompatActivity {
     static void visible(View v, boolean ver) { v.setVisibility(ver ? View.VISIBLE : View.GONE); }
 
     void abrirPdf(String url) {
+        ocultarTeclado();
         if (url != null && com.example.gestion_comercial_njh.data.InventarioRepository.archivoAutorizado(okhttp3.HttpUrl.parse(url))) {
             var uri = android.net.Uri.parse(url);
             try {
