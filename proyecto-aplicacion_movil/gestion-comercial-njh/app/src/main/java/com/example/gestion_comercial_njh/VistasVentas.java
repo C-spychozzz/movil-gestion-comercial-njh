@@ -1,9 +1,13 @@
 package com.example.gestion_comercial_njh;
 
 import android.widget.ArrayAdapter;
+import androidx.appcompat.widget.PopupMenu;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.example.gestion_comercial_njh.data.Contrato.MetodoPago;
 import com.example.gestion_comercial_njh.data.Contrato.Producto;
+import com.example.gestion_comercial_njh.data.Contrato.Venta;
 import com.example.gestion_comercial_njh.databinding.RowSaleLineBinding;
 import com.example.gestion_comercial_njh.databinding.ScreenSalesBinding;
 
@@ -35,34 +39,44 @@ final class VistasVentas {
         producto = 0;
         var inflater = vista.getLayoutInflater();
         var b = ScreenSalesBinding.inflate(inflater);
+        var etiquetasProducto = new ArrayList<String>();
+        var filasVisibles = new java.util.LinkedHashMap<Long, String>();
+        boolean[] filasEditables = {false};
         var productoValidado = new VistasAcceso.CampoValidado(b.productField, b.product,
                 v -> producto == 0 ? R.string.sale_choose_product : 0);
         var cantidadValidada = new VistasAcceso.CampoValidado(b.quantityField, b.quantity,
                 v -> validarCantidad(v));
-        var pagoValidado = new VistasAcceso.CampoValidado(b.paymentField, b.payment,
-                v -> vm.estado().metodoPago == 0 ? R.string.sale_choose_payment : 0);
+        CampoNumerico.unidades(b.quantity, R.string.sale_quantity, 1);
+        b.paymentOptions.setOnCheckedStateChangeListener((grupo, ids) -> {
+            vm.estado().metodoPago = ids.isEmpty() ? 0 : (Integer) grupo.findViewById(ids.get(0)).getTag();
+            aviso(b.paymentError, 0);
+        });
         b.product.setOnItemClickListener((parent, item, pos, id) -> {
             producto = productos.get(pos).idProducto;
             productoValidado.limpiarError();
             cantidadValidada.limpiarError();
         });
-        b.payment.setOnItemClickListener((parent, item, pos, id) -> {
-            vm.estado().metodoPago = metodos.get(pos).idMetodoPago;
-            pagoValidado.limpiarError();
-        });
         b.add.setOnClickListener(v -> {
             boolean valido = productoValidado.validar() & cantidadValidada.validar();
             if (valido) vm.lineaVenta(producto, cantidad(cantidadValidada.valor()));
         });
-        b.reload.setOnClickListener(v -> { vm.cargarMetodosPago(); vm.refrescar(); });
+        b.openInventory.setOnClickListener(v -> vm.destino("INVENTARIO"));
+        b.saleActions.setOnClickListener(v -> {
+            var menu = new PopupMenu(vista, v);
+            menu.getMenu().add(R.string.sale_show_detail).setOnMenuItemClickListener(item -> {
+                vm.detalleVenta(this::mostrarDetalle);
+                return true;
+            });
+            menu.show();
+        });
         b.betaPdf.setOnClickListener(v -> vm.boletaBeta(false, vista::abrirPdf));
         b.betaSend.setOnClickListener(v -> vm.boletaBeta(true, vista::abrirPdf));
         b.submit.setOnClickListener(v -> {
             var e = vm.estado();
             if (e.ventaConfirmada != null) vm.nuevaVenta();
-            else if (e.ventaPendiente != null) vm.registrarVenta();
             else if (e.lineasVenta.isEmpty()) aviso(b.status, R.string.sale_need_lines);
-            else if (pagoValidado.validar()) vm.registrarVenta();
+            else if (e.metodoPago == 0) aviso(b.paymentError, R.string.sale_choose_payment);
+            else vm.registrarVenta();
         });
         vista.mostrar(b.getRoot(), () -> {
             var e = vm.estado();
@@ -77,7 +91,11 @@ final class VistasVentas {
                     etiquetas.add(vista.getString(R.string.sale_product_label, p.nombre, p.sku));
                     conservaProducto |= p.idProducto == producto;
                 }
-                b.product.setAdapter(new ArrayAdapter<>(vista, android.R.layout.simple_list_item_1, etiquetas));
+                if (!etiquetas.equals(etiquetasProducto)) {
+                    b.product.setAdapter(new ArrayAdapter<>(vista, android.R.layout.simple_list_item_1, etiquetas));
+                    etiquetasProducto.clear();
+                    etiquetasProducto.addAll(etiquetas);
+                }
                 if (!conservaProducto && producto != 0) {
                     producto = 0;
                     b.product.setText("", false);
@@ -86,23 +104,32 @@ final class VistasVentas {
             }
             if (metodos != e.metodosPago) {
                 metodos = e.metodosPago;
-                var etiquetas = new ArrayList<String>();
-                String seleccionado = "";
+                int seleccionado = e.metodoPago;
+                b.paymentOptions.removeAllViews();
                 if (metodos != null) for (MetodoPago pago : metodos) {
-                    etiquetas.add(pago.nombre);
-                    if (pago.idMetodoPago == e.metodoPago) seleccionado = pago.nombre;
+                    var opcion = new Chip(vista);
+                    opcion.setId(android.view.View.generateViewId());
+                    opcion.setTag(pago.idMetodoPago);
+                    opcion.setText(pago.nombre);
+                    opcion.setCheckable(true);
+                    opcion.setEnsureMinTouchTargetSize(true);
+                    int icono = iconoPago(pago.idMetodoPago);
+                    if (icono != 0) {
+                        opcion.setChipIconResource(icono);
+                        opcion.setChipIconVisible(true);
+                    }
+                    b.paymentOptions.addView(opcion);
+                    if (pago.idMetodoPago == seleccionado) b.paymentOptions.check(opcion.getId());
                 }
-                if (seleccionado.isEmpty()) e.metodoPago = 0;
-                b.payment.setAdapter(new ArrayAdapter<>(vista, android.R.layout.simple_list_item_1, etiquetas));
-                b.payment.setText(seleccionado, false);
-                pagoValidado.limpiarError();
+                if (b.paymentOptions.getCheckedChipId() == android.view.View.NO_ID) e.metodoPago = 0;
             }
             boolean pendiente = e.ventaPendiente != null;
             boolean confirmada = e.ventaConfirmada != null;
             boolean carga = e.ocupado || e.cargaCatalogo;
             boolean editable = !carga && !pendiente && !confirmada && e.enLinea;
             visible(b.form, !pendiente && !confirmada);
-            visible(b.receipt, confirmada);
+            visible(b.receiptRow, confirmada);
+            b.saleActions.setEnabled(!e.ocupado);
             boolean beta = confirmada && e.ventaConfirmada.boletaBetaDisponible;
             String estadoBeta = e.boletaBeta == null ? "" : e.boletaBeta.estadoComprobante;
             boolean conciliando = "CONFIRMACION_PENDIENTE".equals(estadoBeta);
@@ -118,26 +145,26 @@ final class VistasVentas {
             if (confirmada) {
                 b.receipt.setText(vista.getString(R.string.sale_confirmed, e.ventaConfirmada.idVenta,
                         e.ventaConfirmada.total.toPlainString()));
-                if (b.payment.length() != 0) {
-                    b.payment.setText("", false);
-                    pagoValidado.limpiarError();
-                }
+                b.paymentOptions.clearCheck();
             }
-            b.lines.removeAllViews();
-            if (!confirmada && !pendiente) {
-                if (e.lineasVenta.isEmpty()) {
-                    var fila = RowSaleLineBinding.inflate(inflater, b.lines, false);
-                    fila.summary.setText(R.string.sale_empty);
-                    visible(fila.remove, false);
-                    b.lines.addView(fila.getRoot());
+            var filas = new java.util.LinkedHashMap<Long, String>();
+            if (!confirmada && !pendiente) e.lineasVenta.forEach((id, cantidad) -> {
+                String nombre = vista.getString(R.string.sale_product_id, id);
+                if (e.copia != null) for (Producto p : e.copia.productos) {
+                    if (p.idProducto == id) { nombre = p.nombre; break; }
                 }
-                e.lineasVenta.forEach((id, cantidad) -> {
+                filas.put(id, nombre);
+            });
+            if (!filas.equals(filasVisibles) || filasEditables[0] != editable ||
+                    !java.util.Objects.equals(b.lines.getTag(), e.lineasVenta)) {
+                filasVisibles.clear();
+                filasVisibles.putAll(filas);
+                filasEditables[0] = editable;
+                b.lines.setTag(new java.util.LinkedHashMap<>(e.lineasVenta));
+                b.lines.removeAllViews();
+                filas.forEach((id, nombre) -> {
                     var fila = RowSaleLineBinding.inflate(inflater, b.lines, false);
-                    String nombre = vista.getString(R.string.sale_product_id, id);
-                    if (e.copia != null) for (Producto p : e.copia.productos) {
-                        if (p.idProducto == id) { nombre = p.nombre; break; }
-                    }
-                    fila.summary.setText(vista.getString(R.string.sale_line_summary, nombre, cantidad));
+                    fila.summary.setText(vista.getString(R.string.sale_line_summary, nombre, e.lineasVenta.get(id)));
                     fila.remove.setContentDescription(vista.getString(R.string.sale_remove_named, nombre));
                     fila.remove.setEnabled(editable);
                     fila.remove.setOnClickListener(v -> vm.lineaVenta(id, 0));
@@ -146,16 +173,40 @@ final class VistasVentas {
             }
             b.productField.setEnabled(editable && !productos.isEmpty());
             b.quantityField.setEnabled(editable);
-            b.paymentField.setEnabled(editable && metodos != null && !metodos.isEmpty());
+            for (int i = 0; i < b.paymentOptions.getChildCount(); i++)
+                b.paymentOptions.getChildAt(i).setEnabled(editable);
             b.add.setEnabled(editable && !productos.isEmpty());
-            b.submit.setEnabled(!carga && (confirmada || e.enLinea && (pendiente || metodos != null && !metodos.isEmpty())));
-            b.submit.setText(confirmada ? R.string.sale_new : pendiente ? R.string.retry_online : R.string.sale_register);
-            visible(b.reload, !carga && !pendiente && !confirmada &&
-                    (!e.enLinea || metodos == null || e.errorCatalogo));
-            aviso(b.status, carga ? R.string.checking : pendiente ? R.string.sale_pending_retry :
+            visible(b.submit, !pendiente);
+            b.submit.setEnabled(!carga && (confirmada || e.enLinea && metodos != null && !metodos.isEmpty()));
+            b.submit.setText(confirmada ? R.string.sale_new : R.string.sale_register);
+            boolean sinStock = editable && productos.isEmpty() && !e.errorCatalogo;
+            visible(b.openInventory, sinStock && e.acceso != null &&
+                    e.acceso.opcionesMenu.stream().anyMatch(o -> "INVENTARIO".equals(o.codigo)));
+            aviso(b.status, pendiente ? R.string.sale_checking_confirmation : carga ? R.string.checking :
                     !e.enLinea && !confirmada ? R.string.online_required : e.error != null ? error(e.error) :
-                    !confirmada && metodos != null && productos.isEmpty() ? R.string.sale_no_products : 0);
+                    e.errorCatalogo && !confirmada ? R.string.request_failed : sinStock ? R.string.sale_no_products : 0);
         }, () -> vm.entrarPanel());
+    }
+
+    private static int iconoPago(int id) {
+        switch (id) {
+            case 1: return R.drawable.njh_pay_cash;
+            case 2: return R.drawable.njh_pay_card;
+            case 3: return R.drawable.njh_pay_transfer;
+            default: return 0;
+        }
+    }
+
+    private void mostrarDetalle(Venta venta) {
+        if (vista.isFinishing() || vista.isDestroyed()) return;
+        var filas = new ArrayList<String>();
+        if (venta.lineas != null) for (var linea : venta.lineas)
+            filas.add(vista.getString(R.string.sale_detail_line, linea.nombreProducto, linea.cantidad,
+                    linea.precioUnitarioVenta.toPlainString(), linea.subtotal.toPlainString()));
+        filas.add(vista.getString(R.string.sale_confirmed, venta.idVenta, venta.total.toPlainString()));
+        new MaterialAlertDialogBuilder(vista).setTitle(R.string.sale_lines)
+                .setItems(filas.toArray(new String[0]), null)
+                .setPositiveButton(android.R.string.ok, null).show();
     }
 
     private static int cantidad(String texto) {

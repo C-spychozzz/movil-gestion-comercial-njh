@@ -118,7 +118,8 @@ final class VistasConsultas {
             }
             b.movements.removeViews(1, b.movements.getChildCount() - 1);
             if (datos != null && datos.consultaMovimientos)
-                for (Confirmado movimiento : datos.movimientos) movimiento(b.movements, movimiento);
+                for (Confirmado movimiento : datos.movimientos)
+                    fila(b.movements, movimiento.producto, descripcionMovimiento(movimiento), null);
             visible(b.empty, b.movements.getChildCount() == 1);
             aviso(b.status, estado(disponible, R.string.loading_dashboard));
             visible(b.retry, disponible && !e.ocupado && (e.error != null || datos == null));
@@ -129,19 +130,35 @@ final class VistasConsultas {
         var b = ScreenReportsBinding.inflate(inflater);
         var e = vm.estado();
         var ids = new ArrayList<Long>();
+        var productosVisibles = new ArrayList<String>();
+        var filasVisibles = new ArrayList<List<String>>();
         Long[] producto = {e.productoReporte};
         String[] fechas = {e.desdeReporte, e.hastaReporte};
         b.mode.check(e.modoStock ? R.id.report_stock : R.id.report_movements);
-        b.product.setOnItemClickListener((p, v, i, id) -> producto[0] = ids.get(i));
-        b.from.setOnClickListener(v -> elegirFecha(fechas[0], ISO -> { fechas[0] = ISO; ponerFechas(b, fechas); }));
-        b.to.setOnClickListener(v -> elegirFecha(fechas[1], ISO -> { fechas[1] = ISO; ponerFechas(b, fechas); }));
-        ponerFechas(b, fechas);
-        b.mode.setOnCheckedChangeListener((g, id) -> visible(b.period, id == R.id.report_movements));
-        b.apply.setOnClickListener(v -> {
+        Runnable aplicarFiltros = () -> {
             boolean stock = b.mode.getCheckedRadioButtonId() == R.id.report_stock;
-            if (!stock && fechas[0] != null && fechas[1] != null && fechas[0].compareTo(fechas[1]) > 0)
-                aviso(b.filterError, R.string.date_range_error);
-            else vm.reporte(stock, producto[0], stock ? null : fechas[0], stock ? null : fechas[1], false);
+            boolean invertido = !stock && fechas[0] != null && fechas[1] != null && fechas[0].compareTo(fechas[1]) > 0;
+            aviso(b.filterError, invertido ? R.string.date_range_error : 0);
+            if (!invertido) vm.filtrosReporte(stock, producto[0], stock ? null : fechas[0], stock ? null : fechas[1]);
+        };
+        b.product.setOnItemClickListener((p, v, i, id) -> {
+            producto[0] = ids.get(i);
+            aplicarFiltros.run();
+        });
+        b.from.setOnClickListener(v -> elegirFecha(fechas[0], ISO -> {
+            fechas[0] = ISO;
+            ponerFechas(b, fechas);
+            aplicarFiltros.run();
+        }));
+        b.to.setOnClickListener(v -> elegirFecha(fechas[1], ISO -> {
+            fechas[1] = ISO;
+            ponerFechas(b, fechas);
+            aplicarFiltros.run();
+        }));
+        ponerFechas(b, fechas);
+        b.mode.setOnCheckedChangeListener((g, id) -> {
+            visible(b.period, id == R.id.report_movements);
+            aplicarFiltros.run();
         });
         b.exportPdf.setOnClickListener(v -> {
             boolean stock = b.mode.getCheckedRadioButtonId() == R.id.report_stock;
@@ -156,9 +173,9 @@ final class VistasConsultas {
             fechas[0] = fechas[1] = null;
             ponerFechas(b, fechas);
             b.product.setText(vista.getText(R.string.all_products), false);
-            b.apply.performClick();
+            aplicarFiltros.run();
         });
-        b.more.setOnClickListener(v -> vm.reporte(e.modoStock, e.productoReporte, e.desdeReporte, e.hastaReporte, true));
+        b.more.setOnClickListener(v -> vm.actualizarReporte(true));
         vista.mostrar(b.getRoot(), () -> {
             boolean stock = e.permite("REPORTES.CONSULTAR_STOCK") && e.permite(STOCK);
             boolean kardex = e.permite("REPORTES.CONSULTAR_MOVIMIENTOS");
@@ -176,33 +193,48 @@ final class VistasConsultas {
                 ids.add(p.idProducto);
                 nombres.add(vista.getString(R.string.sku_category, p.sku, p.nombre));
             }
-            b.product.setAdapter(new ArrayAdapter<>(vista, android.R.layout.simple_dropdown_item_1line, nombres));
+            if (!nombres.equals(productosVisibles)) {
+                b.product.setAdapter(new ArrayAdapter<>(vista, android.R.layout.simple_dropdown_item_1line, nombres));
+                productosVisibles.clear();
+                productosVisibles.addAll(nombres);
+            }
             if (!ids.contains(producto[0])) producto[0] = null;
-            b.product.setText(nombres.get(Math.max(0, ids.indexOf(producto[0]))), false);
+            String seleccionado = nombres.get(Math.max(0, ids.indexOf(producto[0])));
+            if (!seleccionado.contentEquals(b.product.getText())) b.product.setText(seleccionado, false);
             visible(b.productBox, ids.size() > 1);
-            b.apply.setEnabled(disponible && !e.ocupado);
             b.exportPdf.setEnabled(disponible && !e.ocupado);
             b.clear.setEnabled(disponible && !e.ocupado);
             visible(b.progress, disponible && e.ocupado);
-            b.rows.removeAllViews();
+            var filas = new ArrayList<List<String>>();
             if (disponible && e.modoStock && stock && e.reporteStock != null) for (FilaStock fila : e.reporteStock) {
                 int cantidad = fila.stockConfirmado;
                 String saldo = cantidad == 0 ? vista.getString(R.string.stock_zero) :
                         vista.getString(cantidad <= fila.stockMinimo ? R.string.stock_low : R.string.stock_units, cantidad);
-                fila(b.rows, fila.nombre, vista.getString(R.string.sku_category, fila.sku, fila.categoria) + "\n" + saldo, null);
+                filas.add(java.util.Arrays.asList(fila.nombre,
+                        vista.getString(R.string.sku_category, fila.sku, fila.categoria) + "\n" + saldo));
             }
             if (disponible && !e.modoStock && kardex && e.reporteMovimientos != null)
-                for (Confirmado fila : e.reporteMovimientos) movimiento(b.rows, fila);
+                for (Confirmado fila : e.reporteMovimientos)
+                    filas.add(java.util.Arrays.asList(fila.producto, descripcionMovimiento(fila)));
+            if (!filas.equals(filasVisibles)) {
+                filasVisibles.clear();
+                filasVisibles.addAll(filas);
+                b.rows.removeAllViews();
+                for (var fila : filas) fila(b.rows, fila.get(0), fila.get(1), null);
+            }
             int mensaje = estado(disponible, R.string.loading_report);
-            if (mensaje == 0 && !e.filtroAplicado) mensaje = R.string.report_ready;
-            if (mensaje == 0 && e.filtroAplicado && b.rows.getChildCount() == 0) {
+            boolean sinDatos = e.modoStock ? e.reporteStock == null : e.reporteMovimientos == null;
+            if (mensaje == 0 && e.errorReporte) mensaje = R.string.request_failed;
+            if (mensaje == 0 && sinDatos) mensaje = R.string.loading_report;
+            if (mensaje == 0 && filas.isEmpty()) {
                 boolean filtros = e.productoReporte != null || e.desdeReporte != null || e.hastaReporte != null;
                 mensaje = filtros ? R.string.empty_results : e.modoStock ? R.string.no_stock_summary : R.string.no_confirmed;
             }
             aviso(b.status, mensaje);
-            visible(b.more, disponible && e.cursorReporte != null && b.rows.getChildCount() > 0);
+            visible(b.more, disponible && e.cursorReporte != null && !filas.isEmpty());
             b.more.setEnabled(!e.ocupado);
         }, () -> {});
+        aplicarFiltros.run();
     }
 
     void auditoria() {
@@ -562,10 +594,10 @@ final class VistasConsultas {
         grupo.addView(fila.getRoot());
     }
 
-    private void movimiento(LinearLayout grupo, Confirmado movimiento) {
+    private String descripcionMovimiento(Confirmado movimiento) {
         String detalle = vista.getString(R.string.movement_summary,
                 vista.getText(etiqueta(Concepto.valueOf(movimiento.codigoConcepto))), movimiento.cantidad);
-        fila(grupo, movimiento.producto, detalle + "\n" + fecha(movimiento.confirmadoEnUtc), null);
+        return detalle + "\n" + fecha(movimiento.confirmadoEnUtc);
     }
 
     private String referencia(Evento evento) { return vista.getString(R.string.audit_reference, auditoria(evento.recurso), evento.idRecurso); }

@@ -63,6 +63,13 @@ public final class Contrato {
         public java.math.BigDecimal total;
         public String estadoVenta;
         public boolean boletaBetaDisponible;
+        public List<DetalleVenta> lineas = Collections.emptyList();
+    }
+
+    public static final class DetalleVenta {
+        public String nombreProducto;
+        public int cantidad;
+        public java.math.BigDecimal precioUnitarioVenta, subtotal;
     }
 
     public static final class BoletaBeta {

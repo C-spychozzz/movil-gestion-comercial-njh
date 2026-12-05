@@ -1,7 +1,6 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
     style="@style/NjhScroll" tools:context=".MainActivity">
     <LinearLayout style="@style/NjhBody">
-        <TextView style="@style/NjhHeading" android:text="@string/users" />
         <com.google.android.material.button.MaterialButton android:id="@+id/edit_roles" style="@style/NjhSecondary"
             android:text="@string/edit_roles" android:visibility="gone" />
         <TextView style="@style/NjhSection" android:text="@string/accounts_pending" />

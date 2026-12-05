@@ -28,6 +28,8 @@ final class ValidacionCampos {
         return valor.matches("(?:0|[1-9][0-9]{0," + (enteros - 1) + "})(?:\\.[0-9]{1," + escala + "})?");
     }
 
+    static boolean precioReferencial(String valor) { return decimal(valor.replace(',', '.'), 4, 2); }
+
     static BigDecimal coordenada(String valor, int maximo) {
         if (!valor.matches("-?(?:0|[1-9][0-9]{0,2})(?:\\.[0-9]{1,6})?")) return null;
         var numero = new BigDecimal(valor);

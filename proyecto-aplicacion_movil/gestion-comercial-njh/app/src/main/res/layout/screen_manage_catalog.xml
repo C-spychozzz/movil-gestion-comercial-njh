@@ -1,7 +1,6 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
     style="@style/NjhScroll" tools:context=".MainActivity">
     <LinearLayout style="@style/NjhBody">
-        <TextView style="@style/NjhHeading" android:text="@string/manage_catalog" />
         <TextView style="@style/NjhSection" android:text="@string/categories" />
         <LinearLayout android:id="@+id/categories" style="@style/NjhBody" android:padding="0dp" />
         <TextView android:id="@+id/attributes_title" style="@style/NjhSection" android:text="@string/attributes" />

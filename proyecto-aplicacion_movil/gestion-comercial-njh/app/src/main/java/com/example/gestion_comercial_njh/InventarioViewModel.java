@@ -64,7 +64,7 @@ public final class InventarioViewModel extends AndroidViewModel {
         List<Confirmado> reporteMovimientos;
         Long cursorReporte, productoReporte;
         String desdeReporte, hastaReporte;
-        boolean modoStock = true, filtroAplicado;
+        boolean modoStock = true, filtroAplicado, errorReporte;
         List<Evento> eventos;
         Long cursorEventos;
         Evento evento;
@@ -396,6 +396,33 @@ public final class InventarioViewModel extends AndroidViewModel {
         }, error -> estado.error = error);
     }
 
+    void actualizarVistaActiva() {
+        if (estado.ocupado || cargando) return;
+        switch (estado.pantalla) {
+            case VENTAS:
+                if (estado.ventaPendiente != null && estado.enLinea) registrarVenta();
+                else if (estado.ventaConfirmada == null) {
+                    if (estado.metodosPago == null && estado.enLinea) cargarMetodosPago();
+                    else refrescar(false);
+                }
+                break;
+            case REPORTES:
+                if (!estado.enLinea) refrescar(false);
+                else actualizarReporte(false);
+                break;
+            case RESULTADO:
+                var intento = estado.intento();
+                if (!estado.enLinea) refrescar(false);
+                else if (intento != null && "CONFIRMACION_PENDIENTE".equals(intento.estado)) reintentar();
+                break;
+            case TRABAJADORES:
+                if (!estado.enLinea) refrescar(false);
+                else if (estado.trabajadores == null || estado.error != null) trabajadores();
+                break;
+            default: break;
+        }
+    }
+
     void lineaVenta(long id, int cantidad) {
         if (estado.ocupado || estado.ventaPendiente != null || estado.ventaConfirmada != null) return;
         if (cantidad == 0) estado.lineasVenta.remove(id);
@@ -458,37 +485,104 @@ public final class InventarioViewModel extends AndroidViewModel {
         }, error -> estado.error = error);
     }
 
-    void reporte(boolean stock, Long producto, String desde, String hasta, boolean mas) {
-        if (estado.ocupado || !estado.enLinea || (stock
-                ? !estado.permite("REPORTES.CONSULTAR_STOCK") || !estado.permite(STOCK)
-                : !estado.permite("REPORTES.CONSULTAR_MOVIMIENTOS"))) return;
-        Long cursor = mas ? estado.cursorReporte : null;
-        if (!mas) {
-            estado.modoStock = stock;
-            estado.productoReporte = producto;
-            estado.desdeReporte = desde;
-            estado.hastaReporte = hasta;
-            estado.cursorReporte = null;
-            estado.reporteStock = null;
-            estado.reporteMovimientos = null;
-            estado.filtroAplicado = true;
+    private boolean consultandoReporte;
+    private int revisionReporte;
+
+    void filtrosReporte(boolean stock, Long producto, String desde, String hasta) {
+        if (estado.filtroAplicado && estado.modoStock == stock &&
+                java.util.Objects.equals(estado.productoReporte, producto) &&
+                java.util.Objects.equals(estado.desdeReporte, desde) &&
+                java.util.Objects.equals(estado.hastaReporte, hasta)) return;
+        revisionReporte++;
+        estado.modoStock = stock;
+        estado.productoReporte = producto;
+        estado.desdeReporte = desde;
+        estado.hastaReporte = hasta;
+        estado.reporteStock = null;
+        estado.reporteMovimientos = null;
+        estado.cursorReporte = null;
+        estado.errorReporte = false;
+        estado.filtroAplicado = true;
+        emitir();
+        actualizarReporte(false);
+    }
+
+    void detalleVenta(java.util.function.Consumer<Venta> mostrar) {
+        Venta venta = estado.ventaConfirmada;
+        if (venta == null) return;
+        if (venta.lineas != null && !venta.lineas.isEmpty()) {
+            mostrar.accept(venta);
+            return;
         }
         ejecutar(() -> {
-            if (stock) {
-                EstadoStock pagina = repository.reporteStock(producto, cursor);
-                return () -> {
-                    if (estado.reporteStock == null) estado.reporteStock = new ArrayList<>();
-                    estado.reporteStock.addAll(pagina.productos);
-                    estado.cursorReporte = pagina.siguiente;
-                };
-            }
-            Historial pagina = repository.reporteMovimientos(producto, desde, hasta, cursor);
+            Venta detalle = repository.consultarVenta(venta.idVenta);
             return () -> {
-                if (estado.reporteMovimientos == null) estado.reporteMovimientos = new ArrayList<>();
-                estado.reporteMovimientos.addAll(pagina.movimientos);
-                estado.cursorReporte = pagina.siguiente;
+                if (estado.pantalla != Pantalla.VENTAS || estado.ventaConfirmada != venta) return;
+                estado.ventaConfirmada = detalle;
+                mostrar.accept(detalle);
             };
-        }, e -> estado.error = e);
+        }, error -> estado.error = error);
+    }
+
+    void actualizarReporte(boolean mas) {
+        boolean stock = estado.modoStock;
+        if (!estado.filtroAplicado || consultandoReporte || estado.ocupado || !estado.enLinea ||
+                estado.pantalla != Pantalla.REPORTES || (stock
+                ? !estado.permite("REPORTES.CONSULTAR_STOCK") || !estado.permite(STOCK)
+                : !estado.permite("REPORTES.CONSULTAR_MOVIMIENTOS"))) return;
+        Long producto = estado.productoReporte;
+        String desde = estado.desdeReporte, hasta = estado.hastaReporte;
+        Long inicio = mas ? estado.cursorReporte : null;
+        if (mas && inicio == null) return;
+        int objetivo = mas ? 1 : stock ? (estado.reporteStock == null ? 1 : estado.reporteStock.size())
+                : (estado.reporteMovimientos == null ? 1 : estado.reporteMovimientos.size());
+        int revision = revisionReporte;
+        consultandoReporte = true;
+        executor.execute(() -> {
+            var filasStock = new ArrayList<FilaStock>();
+            var filasMovimientos = new ArrayList<Confirmado>();
+            Long cursor = inicio;
+            boolean fallo = false;
+            try {
+                do {
+                    if (stock) {
+                        EstadoStock pagina = repository.reporteStock(producto, cursor);
+                        filasStock.addAll(pagina.productos);
+                        cursor = pagina.siguiente;
+                    } else {
+                        Historial pagina = repository.reporteMovimientos(producto, desde, hasta, cursor);
+                        filasMovimientos.addAll(pagina.movimientos);
+                        cursor = pagina.siguiente;
+                    }
+                } while (cursor != null && filasStock.size() + filasMovimientos.size() < objetivo);
+            } catch (IOException | InventarioRepository.Fallo e) {
+                fallo = true;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            Long siguiente = cursor;
+            boolean error = fallo;
+            main.post(() -> {
+                consultandoReporte = false;
+                if (estado.pantalla != Pantalla.REPORTES || revision != revisionReporte) {
+                    if (estado.pantalla == Pantalla.REPORTES) actualizarReporte(false);
+                    return;
+                }
+                estado.errorReporte = error;
+                if (!error) {
+                    estado.cursorReporte = siguiente;
+                    if (stock) {
+                        if (mas && estado.reporteStock != null) filasStock.addAll(0, estado.reporteStock);
+                        estado.reporteStock = filasStock;
+                    } else {
+                        if (mas && estado.reporteMovimientos != null) filasMovimientos.addAll(0, estado.reporteMovimientos);
+                        estado.reporteMovimientos = filasMovimientos;
+                    }
+                }
+                emitir();
+            });
+        });
     }
 
     void reportePdf(boolean stock, Long producto, String desde, String hasta, java.util.function.Consumer<String> abrir) {
@@ -896,11 +990,17 @@ public final class InventarioViewModel extends AndroidViewModel {
     }
 
     void refrescar() {
+        refrescar(true);
+    }
+
+    private void refrescar(boolean visible) {
         if (cargando) return;
         cargando = true;
-        estado.cargaCatalogo = true;
-        estado.errorCatalogo = false;
-        emitir();
+        if (visible) {
+            estado.cargaCatalogo = true;
+            estado.errorCatalogo = false;
+            emitir();
+        }
         executor.execute(() -> {
             boolean enLinea = true;
             boolean error = false;

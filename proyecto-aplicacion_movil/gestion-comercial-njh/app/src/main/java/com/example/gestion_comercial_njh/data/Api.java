@@ -25,6 +25,7 @@ interface Api {
     @GET("api/v1/me") Call<Acceso> acceso(@Header("Authorization") String token);
     @POST("api/v1/configuracion/inicial/propietario") Call<JsonObject> vincular(@Header("Authorization") String token, @Body Vinculo nombre);
     @GET("api/v1/ventas/metodos-pago") Call<List<MetodoPago>> metodosPago(@Header("Authorization") String token);
+    @GET("api/v1/ventas/{venta}") Call<Venta> consultarVenta(@Header("Authorization") String token, @Path("venta") int venta);
     @POST("api/v1/ventas") Call<Venta> registrarVenta(@Header("Authorization") String token, @Body NuevaVenta venta);
     @POST("api/v1/ventas/{venta}/boleta-beta") Call<BoletaBeta> prepararBoleta(@Header("Authorization") String token, @Path("venta") int venta);
     @GET("api/v1/ventas/{venta}/boleta-beta/{boleta}/pdf") Call<EnlacePdf> urlBoleta(@Header("Authorization") String token,

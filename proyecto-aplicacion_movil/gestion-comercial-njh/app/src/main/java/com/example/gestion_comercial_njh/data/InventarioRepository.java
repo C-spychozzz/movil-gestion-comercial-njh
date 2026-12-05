@@ -238,6 +238,10 @@ public final class InventarioRepository {
         return uid == null ? null : gson.fromJson(ventasLocales().getString("confirmada:" + uid, null), Venta.class);
     }
 
+    public Venta consultarVenta(int id) throws IOException, Fallo, InterruptedException {
+        return cuerpo(pedir(uid(), t -> api.consultarVenta(t, id)));
+    }
+
     public void reconocerVenta() throws Fallo {
         String uid = uid();
         if (uid != null && !ventasLocales().edit().remove("confirmada:" + uid).commit())

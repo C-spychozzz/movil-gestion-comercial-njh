@@ -298,7 +298,8 @@ final class VistasAcceso {
 
     private void formularioNegocio(VistasConsultas consultas, Negocio datos, boolean inicial) {
         var b = ScreenSetupBusinessBinding.inflate(vista.getLayoutInflater());
-        if (inicial) b.businessField.setHint(R.string.initial_business_name);
+        b.businessField.setHint(R.string.initial_business_name);
+        visible(b.setupHeading, inicial);
         b.business.setText(datos.nombreComercial);
         b.address.setText(datos.direccionFisica);
         b.phone.setText(datos.celular);
@@ -316,6 +317,7 @@ final class VistasAcceso {
         };
         Runnable volver = () -> { guardar.run(); vm.ir(inicial ? Pantalla.ROLES : Pantalla.PREFERENCIAS); };
         b.back.setOnClickListener(v -> volver.run());
+        b.chooseMark.setContentDescription(vista.getString(R.string.choose_business_mark));
         b.chooseMark.setOnClickListener(v -> { guardar.run(); vista.seleccionarImagotipo(); });
         b.removeMark.setOnClickListener(v -> {
             vm.estado().imagotipoBorrador = null;
@@ -335,6 +337,7 @@ final class VistasAcceso {
         vista.mostrar(b.getRoot(), () -> {
             b.location.setText(datos.latitud == null ? "" : inicial ? vista.getString(R.string.location_selected) : vista.getString(R.string.coordinates_value,
                     datos.latitud.toPlainString(), datos.longitud.toPlainString()));
+            visible(b.location, datos.latitud != null);
             var e = vm.estado();
             vista.mostrarImagotipo(b.markPreview, e.imagotipoBorrador);
             boolean editar = !e.ocupado && (inicial || e.enLinea && e.permite("NEGOCIO.EDITAR"));
