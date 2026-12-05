@@ -167,7 +167,22 @@ public class FlujoMovilTest {
     private static ActivityScenario<MainActivity> abrirRegistro() {
         var escenario = ActivityScenario.launch(MainActivity.class);
         try {
-            esperar(escenario, a -> a.findViewById(R.id.given_names) != null);
+            boolean[] listo = {false};
+            String[] detalle = {""};
+            long limite = SystemClock.elapsedRealtime() + 30000;
+            do {
+                escenario.onActivity(a -> {
+                    listo[0] = a.findViewById(R.id.given_names) != null;
+                    if (!listo[0]) {
+                        var e = a.vm.estado();
+                        var acceso = a.findViewById(R.id.sign_in);
+                        detalle[0] = e.pantalla + ", inicio=" + e.inicio + ", error=" + e.error +
+                                ", signIn=" + (acceso != null && acceso.isShown());
+                    }
+                });
+                if (!listo[0]) SystemClock.sleep(100);
+            } while (!listo[0] && SystemClock.elapsedRealtime() < limite);
+            assertTrue("No se abrió el formulario del propietario: " + detalle[0], listo[0]);
             return escenario;
         } catch (AssertionError e) {
             escenario.close();
