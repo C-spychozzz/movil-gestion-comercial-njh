@@ -13,6 +13,6 @@
         </LinearLayout>
         <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/NjhSecondary"
-            android:text="@string/refresh" android:visibility="gone" />
+            android:text="@string/retry" android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

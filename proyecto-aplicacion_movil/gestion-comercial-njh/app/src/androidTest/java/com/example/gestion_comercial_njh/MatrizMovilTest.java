@@ -40,6 +40,240 @@ public class MatrizMovilTest {
     private final OkHttpClient http = new OkHttpClient.Builder()
             .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build();
 
+    @Test public void recorridoNormalDesdeBaseVacia() throws Exception {
+        exigirVarianteAislada();
+        reiniciarDatosDeMatriz();
+        try (var escenario = ActivityScenario.launch(MainActivity.class)) {
+            esperar(escenario, a -> a.vm.estado().pantalla == InventarioViewModel.Pantalla.PROPIETARIO &&
+                    !a.vm.estado().ocupado);
+            escribir(R.id.given_names, "Ana", false);
+            escribir(R.id.family_names, "Cruz", false);
+            escribir(R.id.email, "propietario@example.test", false);
+            escribir(R.id.password, CLAVE, false);
+            pulsarId(R.id.submit);
+            AsistentePropietarioTest.completarAsistente(escenario, false);
+            informar("ALTA: formulario del propietario, rol inicial y asistente completado");
+
+            prepararProductoRelease(escenario, "NORMAL-1");
+            abrirVentas(escenario);
+            seleccionarOpcion(R.id.product, "Cuaderno de prueba (NORMAL-1)");
+            escribir(R.id.quantity, "2", false);
+            pulsarId(R.id.add);
+            escenario.onActivity(MatrizMovilTest::seleccionarPrimerPago);
+            pulsarId(R.id.submit);
+            esperar(escenario, a -> a.vm.estado().ventaConfirmada != null && !a.vm.estado().ocupado);
+            escenario.onActivity(a -> {
+                var venta = a.vm.estado().ventaConfirmada;
+                assertEquals(1, venta.lineas.size());
+                assertEquals(2, venta.lineas.get(0).cantidad);
+                assertEquals(0, venta.lineas.get(0).precioUnitarioVenta.compareTo(new java.math.BigDecimal("4.50")));
+                assertEquals(0, venta.total.compareTo(new java.math.BigDecimal("9.00")));
+                assertFalse(venta.boletaBetaDisponible);
+            });
+            pulsarId(R.id.sale_actions);
+            onView(withText(R.string.sale_show_detail)).check(MatrizMovilTest::pulsarOpcion);
+            onView(withText(R.string.sale_lines)).inRoot(isDialog()).check(matches(isDisplayed()));
+            pulsarDialogo(android.R.string.ok);
+
+            abrirProductoRelease(escenario, "NORMAL-1");
+            escenario.onActivity(a -> assertEquals(Integer.valueOf(3), a.vm.estado().producto().stockConfirmado));
+            pulsarId(R.id.history);
+            esperar(escenario, a -> a.vm.estado().confirmados != null && a.vm.estado().confirmados.size() == 2);
+            escenario.onActivity(a -> {
+                var kardex = a.vm.estado().confirmados;
+                assertEquals("ENTRADA_INICIAL", kardex.get(1).codigoConcepto);
+                assertEquals(5, kardex.get(1).cantidad);
+                assertEquals("SALIDA_VENTA", kardex.get(0).codigoConcepto);
+                assertEquals(-2, kardex.get(0).cantidad);
+                assertNotNull(kardex.get(0).idDetalleVenta);
+            });
+            informar("VENTA Y KARDEX: 2 × S/ 4.50 = S/ 9.00, saldo 5 → 3");
+
+            volver();
+            volver();
+            irPorMenu(R.id.reports);
+            esperar(escenario, a -> a.vm.estado().reporteStock != null && a.vm.estado().reporteStock.size() == 1);
+            seleccionarFiltroProducto(escenario, "Cuaderno de prueba");
+            esperar(escenario, a -> a.vm.estado().productoReporte != null && a.vm.estado().filtroAplicado &&
+                    a.vm.estado().reporteStock != null && a.vm.estado().reporteStock.size() == 1 &&
+                    a.findViewById(R.id.export_pdf).isEnabled());
+            escenario.onActivity(a -> assertEquals(3, a.vm.estado().reporteStock.get(0).stockConfirmado));
+            desplazarHasta(R.id.export_pdf);
+            pulsarId(R.id.export_pdf);
+            esperarVisorPdf("NORMAL-1 Cuaderno de prueba 3");
+
+            irPorMenu(R.id.users);
+            esperar(escenario, a -> a.vm.estado().trabajadores != null && !a.vm.estado().ocupado);
+            escenario.onActivity(a -> assertTrue(a.vm.estado().trabajadores.isEmpty()));
+            String trabajador = registrar("trabajador", true);
+            assertEquals("PENDIENTE", get(trabajador, "me", 200).getString("estado"));
+            esperar(escenario, a -> a.vm.estado().trabajadores != null &&
+                    a.vm.estado().trabajadores.stream().anyMatch(t -> t.nombreVisible.equals("Ana Pérez")));
+            onView(withId(R.id.retry)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+            pulsarFila("Ana Pérez");
+            pulsarDialogo(R.string.approve);
+            onView(withText("ADMINISTRADOR")).inRoot(isDialog()).check(MatrizMovilTest::pulsarOpcion);
+            pulsarDialogo(R.string.save);
+            esperar(escenario, a -> a.vm.estado().trabajadores != null &&
+                    a.vm.estado().trabajadores.stream().anyMatch(t -> "ACTIVO".equals(t.estado) &&
+                            "ADMINISTRADOR".equals(t.rol)));
+            escenario.onActivity(a -> a.vm.cerrar());
+            entrar(escenario, "trabajador");
+            esperar(escenario, a -> a.vm.estado().acceso != null && a.vm.estado().acceso.activo());
+            escenario.onActivity(a -> {
+                assertEquals(List.of("ADMINISTRADOR"), a.vm.estado().acceso.roles);
+                assertTrue(a.vm.estado().permite("USUARIOS.CONSULTAR"));
+                assertFalse(a.vm.estado().acceso.esPropietarioInicial);
+            });
+            informar("USUARIOS: solicitud detectada sin recargar, aprobación e inicio con rol asignado");
+        }
+    }
+
+    @Test public void distingueCredencialesDeConexionYRecuperaUsuarios() throws Exception {
+        exigirVarianteAislada();
+        prepararNegocio(rol("CONSULTA", "CATALOGO.CONSULTAR"));
+        try (var escenario = ActivityScenario.launch(MainActivity.class)) {
+            esperar(escenario, a -> !a.vm.estado().ocupado);
+            escenario.onActivity(a -> a.vm.cerrar());
+            esperar(escenario, a -> a.findViewById(R.id.sign_in) != null && a.findViewById(R.id.sign_in).isEnabled());
+            escribir(R.id.email, "propietario@example.test", false);
+            escribir(R.id.password, "ClaveIncorrecta!42", false);
+            pulsarId(R.id.sign_in);
+            esperar(escenario, a -> "ERROR_INVALID_CREDENTIAL".equals(a.vm.estado().error));
+            onView(withText(R.string.invalid_login)).check(matches(isDisplayed()));
+            escenario.onActivity(a -> assertTrue(a.vm.estado().enLinea));
+
+            try {
+                avisarAlAnfitrion("desconectar");
+                esperarConexion(false);
+                escribir(R.id.password, CLAVE, false);
+                pulsarId(R.id.sign_in);
+                esperar(escenario, 30_000, a -> "SIN_CONEXION".equals(a.vm.estado().error));
+                escenario.onActivity(a -> assertFalse(a.vm.estado().enLinea));
+            } finally {
+                avisarAlAnfitrion("reconectar");
+                esperarConexion(true);
+            }
+            entrar(escenario, "propietario");
+            esperar(escenario, a -> a.vm.estado().dashboard != null && !a.vm.estado().ocupado);
+            irPorMenu(R.id.users);
+            esperar(escenario, a -> a.vm.estado().trabajadores != null && !a.vm.estado().ocupado);
+            onView(withId(R.id.retry)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+            try {
+                avisarAlAnfitrion("desconectar");
+                esperarConexion(false);
+                esperar(escenario, 30_000, a -> a.findViewById(R.id.retry).isShown() &&
+                        a.findViewById(R.id.retry).isEnabled());
+                onView(withId(R.id.retry)).check(matches(withText(R.string.retry)));
+            } finally {
+                avisarAlAnfitrion("reconectar");
+                esperarConexion(true);
+            }
+            esperar(escenario, 30_000, a -> a.vm.estado().enLinea && a.vm.estado().error == null &&
+                    a.vm.estado().trabajadores != null && !a.findViewById(R.id.retry).isShown());
+            informar("ACCESO Y USUARIOS: rechazo de clave, pérdida de conexión y recuperación diferenciados");
+        }
+    }
+
+    @Test public void alVolverDelFondoVenceLaSesionTrasQuinceMinutos() throws Exception {
+        exigirVarianteAislada();
+        prepararNegocio(rol("CONSULTA", "CATALOGO.CONSULTAR"));
+        String[] uid = {null};
+        try (var escenario = ActivityScenario.launch(MainActivity.class)) {
+            iniciarCaso(escenario, "propietario");
+            escenario.onActivity(a -> uid[0] = a.vm.estado().acceso.uid);
+        }
+        var contexto = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var preferencias = contexto.getSharedPreferences("njh_vigencia_sesion", android.content.Context.MODE_PRIVATE);
+        long vence = System.currentTimeMillis() + 2_000;
+        assertTrue(preferencias.edit().putLong(uid[0], vence - 15 * 60_000L).commit());
+        try (var escenario = ActivityScenario.launch(MainActivity.class)) {
+            esperar(escenario, a -> a.vm.estado().acceso != null && a.vm.estado().acceso.activo());
+            escenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
+            esperar(escenario, 20_000, a -> System.currentTimeMillis() >= vence);
+            escenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+            esperar(escenario, a -> a.vm.estado().sesionVencida && a.vm.estado().acceso == null);
+            onView(withText(R.string.session_idle)).check(matches(isDisplayed()));
+            informar("SESIÓN: activa antes del límite y cerrada al regresar tras 15 minutos");
+        }
+    }
+
+    @Test public void formularioDeProductoUsaControlesPorTipoYLimitaElPrecio() throws Exception {
+        exigirVarianteAislada();
+        String propietario = prepararNegocio(rol("CONSULTA", "CATALOGO.CONSULTAR"));
+        int categoria = post(propietario, "categorias", obj("nombre", "Papelería"), 201).getInt("idCategoria");
+        var atributos = List.of(
+                List.of("Vencimiento", "FECHA"), List.of("Retornable", "BOOLEANO"),
+                List.of("Unidades", "ENTERO"), List.of("Peso", "DECIMAL"));
+        for (var atributo : atributos) {
+            int id = post(propietario, "atributos", obj("nombre", atributo.get(0),
+                    "tipoDato", atributo.get(1)), 201).getInt("idAtributo");
+            solicitud(propietario, "PUT", "categorias/" + categoria + "/atributos/" + id,
+                    cuerpo(obj("obligatorio", false)), 200);
+        }
+        try (var escenario = ActivityScenario.launch(MainActivity.class)) {
+            iniciarCaso(escenario, "propietario");
+            irPorMenu(R.id.inventory);
+            esperar(escenario, a -> !a.vm.estado().cargaCatalogo && a.findViewById(R.id.create_product).isShown());
+            pulsarId(R.id.create_product);
+            esperar(escenario, a -> !a.vm.estado().ocupado &&
+                    a.<android.view.ViewGroup>findViewById(R.id.attributes).getChildCount() == 4);
+            escribir(R.id.sku, "CONTROLES-1", false);
+            escribir(R.id.name, "Cuaderno de prueba", false);
+            for (String importe : List.of("10000.00", "12.345")) {
+                escribir(R.id.price, importe, false);
+                pulsarId(R.id.submit);
+                escenario.onActivity(a -> assertEquals(a.getText(R.string.price_limit),
+                        a.<TextInputLayout>findViewById(R.id.price_field).getError()));
+            }
+            escribir(R.id.price, "9999.99", false);
+            escenario.onActivity(a -> {
+                var unidades = atributoProducto(a, "Unidades").getEditText();
+                var peso = atributoProducto(a, "Peso").getEditText();
+                assertEquals(android.text.InputType.TYPE_CLASS_NUMBER, unidades.getInputType() & android.text.InputType.TYPE_MASK_CLASS);
+                assertEquals(0, unidades.getInputType() & android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                assertNotEquals(0, peso.getInputType() & android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                unidades.setText("8");
+                peso.setText("2.50");
+                var precio = a.<EditText>findViewById(R.id.price);
+                precio.requestFocus();
+                androidx.core.view.WindowCompat.getInsetsController(a.getWindow(), precio)
+                        .show(androidx.core.view.WindowInsetsCompat.Type.ime());
+            });
+            esperar(escenario, MatrizMovilTest::tecladoVisible);
+            escenario.onActivity(a -> {
+                var fecha = atributoProducto(a, "Vencimiento");
+                assertNull(fecha.getEditText().getKeyListener());
+                assertTrue(fecha.getEditText().performClick());
+            });
+            onView(isAssignableFrom(android.widget.DatePicker.class)).inRoot(isDialog()).check(matches(isDisplayed()));
+            pulsarIdDialogo(android.R.id.button1);
+            esperar(escenario, a -> !tecladoVisible(a));
+            escenario.onActivity(a ->
+                    ((AutoCompleteTextView) atributoProducto(a, "Retornable").getEditText()).showDropDown());
+            onView(withText(R.string.attribute_yes)).inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup())
+                    .check(MatrizMovilTest::pulsarOpcion);
+            pulsarId(R.id.submit);
+            esperar(escenario, a -> a.vm.estado().pantalla == InventarioViewModel.Pantalla.CATALOGO && !tecladoVisible(a));
+            abrirUnicoProducto(escenario);
+            escenario.onActivity(a -> {
+                var producto = a.vm.estado().producto();
+                assertEquals(0, producto.precioVenta.compareTo(new java.math.BigDecimal("9999.99")));
+                assertEquals(Integer.valueOf(0), producto.stockConfirmado);
+            });
+            informar("PRODUCTO: controles por tipo, precio máximo, teclado oculto y stock inicial cero");
+        }
+    }
+
+    private static TextInputLayout atributoProducto(MainActivity actividad, String etiqueta) {
+        var atributos = actividad.<android.view.ViewGroup>findViewById(R.id.attributes);
+        for (int i = 0; i < atributos.getChildCount(); i++) {
+            var campo = (TextInputLayout) atributos.getChildAt(i);
+            if (etiqueta.contentEquals(campo.getHint())) return campo;
+        }
+        throw new AssertionError("No se encontró el atributo " + etiqueta);
+    }
+
     @Test public void altaYVentaConValidacionesDesdeLaInterfaz() throws Exception {
         exigirVarianteAislada();
         prepararNegocio(rol("CONSULTA", "CATALOGO.CONSULTAR"));
@@ -196,6 +430,11 @@ public class MatrizMovilTest {
             for (int i = 1; i <= 31; i++) stockEsperado.add("CERO-" + i);
             escenario.onActivity(a -> assertEquals(stockEsperado, a.vm.estado().reporteStock.stream()
                     .map(fila -> fila.sku).collect(java.util.stream.Collectors.toList())));
+            seleccionarFiltroProducto(escenario, "Sin movimientos 31");
+            esperar(escenario, a -> a.vm.estado().reporteStock != null && a.vm.estado().reporteStock.size() == 1 &&
+                    "CERO-31".equals(a.vm.estado().reporteStock.get(0).sku));
+            escenario.onActivity(a -> assertEquals(0, a.vm.estado().reporteStock.get(0).stockConfirmado));
+            onView(withId(R.id.export_pdf)).check(matches(isEnabled()));
             seleccionarFiltroProducto(escenario, "Cuaderno de historial");
             esperar(escenario, a -> a.vm.estado().reporteStock != null && a.vm.estado().reporteStock.size() == 1);
             onView(withText("Cuaderno de historial")).check(matches(isDisplayed()));
@@ -298,11 +537,21 @@ public class MatrizMovilTest {
         desplazarHasta(R.id.product);
         onView(withId(R.id.product)).check((control, error) -> {
             if (error != null) throw error;
-            ((AutoCompleteTextView) control).showDropDown();
+            var auto = (AutoCompleteTextView) control;
+            var adaptador = auto.getAdapter();
+            assertNotNull("El filtro de producto no tiene opciones", adaptador);
+            for (int i = 0; i < adaptador.getCount(); i++) {
+                var opcion = String.valueOf(adaptador.getItem(i));
+                if (opcion.contains(nombre)) {
+                    auto.setText(opcion, false);
+                    var seleccion = auto.getOnItemClickListener();
+                    assertNotNull("El filtro de producto no admite selección", seleccion);
+                    seleccion.onItemClick(null, auto, i, adaptador.getItemId(i));
+                    return;
+                }
+            }
+            fail("No se encontró el producto en el filtro: " + nombre);
         });
-        onView(withText(org.hamcrest.Matchers.containsString(nombre)))
-                .inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup())
-                .check(MatrizMovilTest::pulsarOpcion);
     }
 
     private static void fijarFecha(int campo, java.time.LocalDate fecha) {
@@ -819,8 +1068,12 @@ public class MatrizMovilTest {
     }
 
     private static void escribir(int id, String texto, boolean dialogo) {
-        var interaccion = onView(withId(id));
-        if (dialogo) interaccion.inRoot(isDialog());
+        org.hamcrest.Matcher<android.view.View> matcher = withId(id);
+        if (id == R.id.name && !dialogo)
+            matcher = org.hamcrest.Matchers.allOf(matcher,
+                    org.hamcrest.Matchers.not(isDescendantOfA(withId(R.id.attributes))));
+        var interaccion = onView(matcher);
+        if (dialogo) interaccion = interaccion.inRoot(isDialog());
         interaccion.check((control, error) -> {
             if (error != null) throw error;
             ((EditText) control).setText(texto);
@@ -1000,13 +1253,14 @@ public class MatrizMovilTest {
             informar("OFFLINE: stock confirmado 5 -> 7; exactamente un abastecimiento sincronizado");
 
             escenario.onActivity(a -> a.vm.refrescar());
-            esperar(escenario, a -> a.vm.estado().enLinea && !a.vm.estado().cargaCatalogo);
+            esperar(escenario, 30_000, a -> a.vm.estado().enLinea &&
+                    (!a.vm.estado().cargaCatalogo || a.vm.estado().pantalla != InventarioViewModel.Pantalla.CATALOGO));
             onView(withId(R.id.back)).check(MatrizMovilTest::pulsar);
             onView(withContentDescription(R.string.back)).check(MatrizMovilTest::pulsar);
             irPorMenu(R.id.reports);
             esperar(escenario, a -> a.findViewById(R.id.export_pdf) != null && a.findViewById(R.id.export_pdf).isEnabled());
             onView(withId(R.id.export_pdf)).check(MatrizMovilTest::pulsar);
-            esperarVisorPdf();
+            esperarVisorPdf("OFFLINE-1 Cuaderno de prueba 7");
         }
         assertTrue(post(propietario, "depuracion/reinicio", obj(), 200).getBoolean("reiniciado"));
     }
@@ -1044,14 +1298,14 @@ public class MatrizMovilTest {
         fail("El anfitrión no cambió la conexión de la API de prueba");
     }
 
-    private static void esperarVisorPdf() {
+    private static void esperarVisorPdf(String fila) {
         var automatizacion = InstrumentationRegistry.getInstrumentation().getUiAutomation();
         long limite = SystemClock.elapsedRealtime() + 20_000;
         do {
             var raiz = automatizacion.getRootInActiveWindow();
             if (raiz != null && !BuildConfig.APPLICATION_ID.contentEquals(raiz.getPackageName()) &&
-                    contieneFilaPdf(raiz)) {
-                informar("PDF: documento visible en " + raiz.getPackageName() + "; OFFLINE-1 Cuaderno de prueba 7");
+                    contieneFilaPdf(raiz, fila)) {
+                informar("PDF: documento visible en " + raiz.getPackageName() + "; " + fila);
                 automatizacion.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
                 return;
             }
@@ -1060,12 +1314,12 @@ public class MatrizMovilTest {
         fail("No se encontró el documento en el visor del teléfono");
     }
 
-    private static boolean contieneFilaPdf(android.view.accessibility.AccessibilityNodeInfo nodo) {
+    private static boolean contieneFilaPdf(android.view.accessibility.AccessibilityNodeInfo nodo, String fila) {
         String texto = String.valueOf(nodo.getText()) + " " + nodo.getContentDescription();
-        if (texto.contains("OFFLINE-1 Cuaderno de prueba 7")) return true;
+        if (texto.contains(fila)) return true;
         for (int i = 0; i < nodo.getChildCount(); i++) {
             var hijo = nodo.getChild(i);
-            if (hijo != null && contieneFilaPdf(hijo)) return true;
+            if (hijo != null && contieneFilaPdf(hijo, fila)) return true;
         }
         return false;
     }
@@ -1286,7 +1540,7 @@ public class MatrizMovilTest {
         esperar(escenario, a -> a.findViewById(R.id.receipt).isShown() && a.vm.estado().ventaConfirmada != null);
         escenario.onActivity(a -> assertEquals(0, a.vm.estado().ventaConfirmada.total.compareTo(new java.math.BigDecimal("12.50"))));
         pulsarId(R.id.sale_actions);
-        onView(withText(R.string.sale_show_detail)).check(MatrizMovilTest::pulsar);
+        onView(withText(R.string.sale_show_detail)).check(MatrizMovilTest::pulsarOpcion);
         onView(withText(R.string.sale_lines)).inRoot(isDialog()).check(matches(isDisplayed()));
         pulsarDialogo(android.R.string.ok);
     }
@@ -1294,7 +1548,10 @@ public class MatrizMovilTest {
     private static void seleccionarPrimerPago(MainActivity activity) {
         var opciones = activity.<android.view.ViewGroup>findViewById(R.id.payment_options);
         assertTrue(opciones.getChildCount() > 0);
-        assertTrue(opciones.getChildAt(0).performClick());
+        var opcion = (com.google.android.material.chip.Chip) opciones.getChildAt(0);
+        opcion.performClick();
+        assertTrue(opcion.isChecked());
+        assertEquals(opcion.getTag(), activity.vm.estado().metodoPago);
     }
 
     private static void pulsar(android.view.View control, androidx.test.espresso.NoMatchingViewException error) {
@@ -1337,7 +1594,9 @@ public class MatrizMovilTest {
             escenario.onActivity(a -> {
                 listo[0] = condicion.test(a);
                 estado[0] = a.vm.estado().pantalla + ", error=" + a.vm.estado().error +
-                        ", enLinea=" + a.vm.estado().enLinea + ", cargaCatalogo=" + a.vm.estado().cargaCatalogo;
+                        ", enLinea=" + a.vm.estado().enLinea + ", cargaCatalogo=" + a.vm.estado().cargaCatalogo +
+                        ", ocupado=" + a.vm.estado().ocupado + ", acceso=" + (a.vm.estado().acceso != null) +
+                        ", vencida=" + a.vm.estado().sesionVencida;
             });
             if (!listo[0]) SystemClock.sleep(100);
         } while (!listo[0] && SystemClock.elapsedRealtime() < limite);

@@ -624,7 +624,10 @@ final class VistasInventario {
 
     void trabajadores() {
         var b = ScreenWorkersBinding.inflate(inflater);
-        b.retry.setOnClickListener(v -> vm.trabajadores());
+        b.retry.setOnClickListener(v -> {
+            if (vm.estado().enLinea) vm.trabajadores();
+            else vm.refrescar();
+        });
         b.editRoles.setOnClickListener(v -> vm.rolesEditables(datos -> {
             if (vista.isFinishing() || vista.isDestroyed() || vm.estado().pantalla != Pantalla.TRABAJADORES) return;
             var modal = new MaterialAlertDialogBuilder(vista).setTitle(R.string.edit_roles).setNegativeButton(R.string.cancel, null);
@@ -654,8 +657,10 @@ final class VistasInventario {
             visible(b.noPending, consultar && e.trabajadores != null && b.pending.getChildCount() == 1);
             visible(b.noManaged, consultar && e.trabajadores != null && b.managed.getChildCount() == 1);
             aviso(b.status, !e.enLinea ? R.string.online_required : !consultar ? R.string.no_access :
-                    e.ocupado ? R.string.checking : error(e.error));
-            visible(b.retry, consultar && !e.ocupado);
+                    e.ocupado || e.cargaTrabajadores && e.trabajadores == null && e.errorTrabajadores == null
+                            ? R.string.checking : error(e.error != null ? e.error : e.errorTrabajadores));
+            visible(b.retry, e.permite("USUARIOS.CONSULTAR") && (!e.enLinea || e.errorTrabajadores != null));
+            b.retry.setEnabled(!e.ocupado && !e.cargaTrabajadores && !e.cargaCatalogo);
         }, () -> {});
     }
 

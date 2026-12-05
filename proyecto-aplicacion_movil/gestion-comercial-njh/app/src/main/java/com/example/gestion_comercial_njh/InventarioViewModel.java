@@ -49,6 +49,8 @@ public final class InventarioViewModel extends AndroidViewModel {
         Concepto conceptoBorrador;
         Long revisionBorrador;
         List<Trabajador> trabajadores;
+        boolean cargaTrabajadores;
+        String errorTrabajadores;
         final List<Rol> rolesIniciales = new ArrayList<>();
         List<Rol> rolesAsignables = Collections.emptyList();
         Negocio negocioInicial = new Negocio();
@@ -361,7 +363,12 @@ public final class InventarioViewModel extends AndroidViewModel {
                 cargarMetodosPago();
                 break;
             case "CONFIGURACION": ir(Pantalla.PREFERENCIAS); break;
-            case "USUARIOS": ir(Pantalla.TRABAJADORES); if (estado.enLinea) trabajadores(); break;
+            case "USUARIOS":
+                estado.trabajadores = null;
+                estado.errorTrabajadores = null;
+                ir(Pantalla.TRABAJADORES);
+                if (estado.enLinea) trabajadores();
+                break;
             case "DASHBOARD":
                 estado.dashboard = null;
                 ir(Pantalla.DASHBOARD);
@@ -426,7 +433,7 @@ public final class InventarioViewModel extends AndroidViewModel {
                 break;
             case TRABAJADORES:
                 if (!estado.enLinea) refrescar(false);
-                else if (estado.trabajadores == null || estado.error != null) trabajadores();
+                else trabajadores();
                 break;
             default: break;
         }
@@ -706,15 +713,45 @@ public final class InventarioViewModel extends AndroidViewModel {
     }
 
     void trabajadores() {
-        estado.trabajadores = null;
-        ejecutar(() -> {
-            var lista = repository.trabajadores();
-            var roles = estado.permite("USUARIOS.ASIGNAR_ROL") ? repository.roles() : Collections.<Rol>emptyList();
-            return () -> {
-                estado.trabajadores = lista;
-                estado.rolesAsignables = roles;
-            };
-        }, error -> estado.error = error);
+        if (estado.pantalla != Pantalla.TRABAJADORES || !estado.permite("USUARIOS.CONSULTAR") ||
+                estado.ocupado || estado.cargaTrabajadores) return;
+        String uid = estado.acceso.uid;
+        boolean asignar = estado.permite("USUARIOS.ASIGNAR_ROL");
+        estado.cargaTrabajadores = true;
+        if (estado.trabajadores == null || estado.errorTrabajadores != null) emitir();
+        executor.execute(() -> {
+            Runnable resultado;
+            try {
+                var lista = repository.trabajadores();
+                var roles = asignar ? repository.roles() : Collections.<Rol>emptyList();
+                resultado = () -> {
+                    estado.trabajadores = lista;
+                    estado.rolesAsignables = roles;
+                    estado.errorTrabajadores = null;
+                };
+            } catch (IOException e) {
+                resultado = () -> estado.errorTrabajadores = "SIN_CONEXION";
+            } catch (InventarioRepository.Fallo e) {
+                resultado = () -> {
+                    estado.errorTrabajadores = e.codigo == null ? "ERROR" : e.codigo;
+                    if (e.bloqueaCuenta() || e.estado == 403) refrescar(false);
+                };
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (RuntimeException e) {
+                Log.w("NJH", "No se pudieron consultar los usuarios", e);
+                resultado = () -> estado.errorTrabajadores = "ERROR";
+            }
+            Runnable mostrar = resultado;
+            main.post(() -> {
+                estado.cargaTrabajadores = false;
+                if (estado.pantalla != Pantalla.TRABAJADORES || !estado.permite("USUARIOS.CONSULTAR") ||
+                        !uid.equals(estado.acceso.uid)) return;
+                mostrar.run();
+                emitir();
+            });
+        });
     }
 
     void rolesEditables(java.util.function.Consumer<RolesEditables> mostrar) {
@@ -1007,6 +1044,9 @@ public final class InventarioViewModel extends AndroidViewModel {
         estado.ventaPendiente = null;
         estado.ventaConfirmada = null;
         estado.boletaBeta = null;
+        estado.trabajadores = null;
+        estado.rolesAsignables = Collections.emptyList();
+        estado.errorTrabajadores = null;
         solicitudReportePdf = null;
         limpiarNombreRegistro();
         estado.pantalla = Pantalla.ACCESO;
