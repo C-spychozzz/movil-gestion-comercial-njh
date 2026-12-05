@@ -353,6 +353,7 @@ final class VistasConsultas {
     }
 
     void elegirUbicacion(Negocio datos, Runnable actualizar, boolean entradaManual) {
+        vista.ocultarTeclado();
         MapLibre.getInstance(vista);
         var b = DialogStoreLocationBinding.inflate(inflater);
         var mapa = new MapView(vista);
@@ -615,6 +616,7 @@ final class VistasConsultas {
     private static String auditoria(String codigo) { return codigo.replace('_', ' '); }
 
     private void elegirFecha(String previa, Consumer<String> fijar) {
+        vista.ocultarTeclado();
         LocalDate fecha = previa == null ? LocalDate.now() : LocalDate.parse(previa);
         new DatePickerDialog(vista, (p, anio, mes, dia) -> fijar.accept(LocalDate.of(anio, mes + 1, dia).toString()),
                 fecha.getYear(), fecha.getMonthValue() - 1, fecha.getDayOfMonth()).show();

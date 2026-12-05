@@ -31,14 +31,27 @@ final class VistasAcceso {
 
     void login() {
         var b = ScreenLoginBinding.inflate(vista.getLayoutInflater());
-        var espacioMarca = b.brand.mark.getLayoutParams();
-        espacioMarca.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-        espacioMarca.height = vista.getResources().getDimensionPixelSize(R.dimen.brand_large);
-        b.brand.mark.setLayoutParams(espacioMarca);
         var correo = new CampoValidado(b.emailField, b.email, valor -> errorCorreo(valor, true));
         var clave = new CampoValidado(b.passwordField, b.password, valor -> errorClave(valor, true));
         b.signIn.setOnClickListener(v -> {
-            if (validarCampos(correo, clave)) vm.autenticar(correo.valor(), clave.valor());
+            if (validarCampos(correo, clave)) {
+                vista.ocultarTeclado();
+                vm.autenticar(correo.valor(), clave.valor());
+            }
+        });
+        b.password.setOnEditorActionListener((campo, accion, evento) -> {
+            if (accion != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+            if (b.signIn.isEnabled()) b.signIn.performClick();
+            return true;
+        });
+        b.recover.setOnClickListener(v -> {
+            if (!validarCampos(correo)) return;
+            vista.ocultarTeclado();
+            vm.recuperarClave(correo.valor(), () -> {
+                if (!vista.isFinishing() && !vista.isDestroyed())
+                    new MaterialAlertDialogBuilder(vista).setTitle(R.string.recover_password)
+                            .setMessage(R.string.recover_password_sent).setPositiveButton(android.R.string.ok, null).show();
+            });
         });
         b.retry.setOnClickListener(v -> vm.consultarAcceso());
         b.register.setOnClickListener(v -> vm.registro(false));
@@ -49,10 +62,13 @@ final class VistasAcceso {
             b.register.setEnabled(!e.ocupado && !"FIREBASE_SIN_CONFIGURAR".equals(e.error));
             visible(b.signInForm, e.inicio != null);
             b.signIn.setEnabled(!e.ocupado && !"FIREBASE_SIN_CONFIGURAR".equals(e.error));
+            visible(b.recover, !BuildConfig.AUTENTICACION_LOCAL);
+            b.recover.setEnabled(b.signIn.isEnabled());
             int mensaje = e.ocupado ? R.string.checking : error(e.error);
+            if (mensaje == 0 && e.sesionVencida) mensaje = R.string.session_idle;
             if (mensaje == 0 && "REGISTRO_NO_HABILITADO".equals(e.inicio)) mensaje = R.string.no_registration;
             aviso(b.status, mensaje);
-            visible(b.retry, mensaje != 0 && !e.ocupado);
+            visible(b.retry, !e.ocupado && ("SIN_CONEXION".equals(e.error) || "FIREBASE_SIN_CONFIGURAR".equals(e.error)));
         }, () -> {});
     }
 
@@ -328,6 +344,7 @@ final class VistasAcceso {
         b.submit.setOnClickListener(v -> {
             if (!(nombre.validar() & direccion.validar() & celular.validar())) return;
             guardar.run();
+            vista.ocultarTeclado();
             String marca = vm.estado().imagotipoBorrador;
             Runnable guardarMarca = () -> vista.guardarMarca(datos.nombreComercial, marca);
             if (inicial) vm.configurar(new Configuracion(datos.nombreComercial, datos.direccionFisica, datos.latitud,

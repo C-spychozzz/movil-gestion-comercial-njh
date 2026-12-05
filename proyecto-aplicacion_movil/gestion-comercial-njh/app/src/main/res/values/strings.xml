@@ -1,4 +1,11 @@
 <resources>
+    <string name="recover_password">Recuperar contraseña</string>
+    <string name="recover_password_sent">Si el correo está registrado, recibirás un enlace para cambiar tu contraseña.</string>
+    <string name="session_idle">Tu sesión se cerró tras 15 minutos sin actividad. Vuelve a iniciar sesión.</string>
+    <string name="attribute_yes">Sí</string>
+    <string name="attribute_no">No</string>
+    <string name="attribute_no_value">Sin valor</string>
+    <string name="attribute_pick_date">Elegir fecha</string>
     <string name="app_name">NJH App</string>
     <string name="brand_top">NOVEDADES</string>
     <string name="brand_name">JHOEL Y HENRRY</string>

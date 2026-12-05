@@ -9,22 +9,30 @@
             <com.google.android.material.textfield.TextInputLayout android:id="@+id/email_field" style="@style/NjhField" android:hint="@string/email">
                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/email"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:inputType="textEmailAddress" android:autofillHints="username" />
+                    android:inputType="textEmailAddress" android:imeOptions="actionNext" android:autofillHints="username" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout android:id="@+id/password_field" style="@style/NjhField" android:hint="@string/password"
                 app:endIconMode="password_toggle" app:endIconDrawable="@drawable/njh_password_visibility"
                 app:errorIconDrawable="@null">
                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/password"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:inputType="textPassword" android:autofillHints="password" android:saveEnabled="false" />
+                    android:inputType="textPassword" android:imeOptions="actionDone"
+                    android:autofillHints="password" android:saveEnabled="false" />
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.button.MaterialButton android:id="@+id/sign_in" style="@style/NjhAction"
                 android:layout_marginTop="@dimen/section" android:text="@string/login" app:icon="@drawable/njh_login"
                 app:iconGravity="textStart" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/register"
-                style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="@dimen/touch"
-                android:text="@string/create_account" android:visibility="gone" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:baselineAligned="false" android:layout_marginTop="@dimen/gap">
+                <com.google.android.material.button.MaterialButton android:id="@+id/recover"
+                    style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp"
+                    android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="@dimen/touch"
+                    android:text="@string/recover_password" android:layout_marginEnd="@dimen/gap" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/register"
+                    style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp"
+                    android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="@dimen/touch"
+                    android:text="@string/create_account" android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
         <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/NjhSecondary"
