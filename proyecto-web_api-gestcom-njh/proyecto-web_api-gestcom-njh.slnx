@@ -1,3 +1,8 @@
 <Solution>
   <Project Path="api-gestion-comercial-njh/api-gestion-comercial-njh.csproj" />
+  <Project Path="Inventario.Domain/Inventario.Domain.csproj" />
+  <Project Path="Inventario.Application/Inventario.Application.csproj" />
+  <Project Path="Inventario.Infrastructure/Inventario.Infrastructure.csproj" />
+  <Project Path="pruebas/unitarias/Inventario.Pruebas.Unitarias.csproj" />
+  <Project Path="pruebas/funcionales/Inventario.Pruebas.Funcionales.csproj" />
 </Solution>

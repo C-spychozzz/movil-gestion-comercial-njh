@@ -1,0 +1,4 @@
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/touch" android:layout_height="@dimen/touch"
+    android:padding="@dimen/gap" android:src="@drawable/njh_lock" android:tint="?attr/colorTertiary"
+    android:importantForAccessibility="no" />

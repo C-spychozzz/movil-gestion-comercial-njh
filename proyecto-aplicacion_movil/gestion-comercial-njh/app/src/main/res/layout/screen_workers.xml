@@ -1,0 +1,19 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView style="@style/NjhHeading" android:text="@string/users" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/edit_roles" style="@style/NjhSecondary"
+            android:text="@string/edit_roles" android:visibility="gone" />
+        <TextView style="@style/NjhSection" android:text="@string/accounts_pending" />
+        <LinearLayout android:id="@+id/pending" style="@style/NjhBody" android:padding="0dp">
+            <TextView android:id="@+id/no_pending" style="@style/NjhText" android:text="@string/no_accounts" />
+        </LinearLayout>
+        <TextView style="@style/NjhSection" android:text="@string/accounts_managed" />
+        <LinearLayout android:id="@+id/managed" style="@style/NjhBody" android:padding="0dp">
+            <TextView android:id="@+id/no_managed" style="@style/NjhText" android:text="@string/no_accounts" />
+        </LinearLayout>
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/NjhSecondary"
+            android:text="@string/refresh" android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

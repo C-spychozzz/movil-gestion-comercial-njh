@@ -1,0 +1,23 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView style="@style/NjhHeading" android:text="@string/product_images" />
+        <TextView android:id="@+id/name" style="@style/NjhText" tools:text="@string/preview_product" />
+        <ImageView android:id="@+id/preview" android:layout_width="match_parent" android:layout_height="@dimen/store_map_height"
+            android:layout_marginTop="@dimen/gap" android:scaleType="fitCenter" android:contentDescription="@string/product_image"
+            android:visibility="gone" tools:visibility="visible" tools:src="@drawable/njh_inventory_2" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <LinearLayout android:id="@+id/images" style="@style/NjhBody" android:padding="0dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/pick" style="@style/NjhSecondary"
+            android:text="@string/select_image" />
+        <ImageView android:id="@+id/upload_preview" android:layout_width="match_parent"
+            android:layout_height="@dimen/store_map_height" android:layout_marginTop="@dimen/gap"
+            android:scaleType="fitCenter" android:contentDescription="@string/product_image" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/upload" style="@style/NjhAction"
+            android:text="@string/upload_image" android:visibility="gone" tools:visibility="visible" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/remove" style="@style/NjhSecondary"
+            android:text="@string/remove_image" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/refresh" style="@style/NjhSecondary"
+            android:text="@string/refresh" android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

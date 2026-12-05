@@ -1,0 +1,33 @@
+<resources>
+    <string-array name="permission_codes" translatable="false">
+        <item>CATALOGO.CONSULTAR</item><item>INVENTARIO.CONSULTAR_STOCK</item><item>KARDEX.CONSULTAR_PROPIO</item>
+        <item>NEGOCIO.CONSULTAR</item><item>PREFERENCIAS.EDITAR_LOCALES</item>
+        <item>PRODUCTO.CREAR</item><item>PRODUCTO.EDITAR</item><item>PRODUCTO.CAMBIAR_ESTADO</item>
+        <item>CATEGORIA.CREAR</item><item>CATEGORIA.EDITAR</item><item>CATEGORIA.CAMBIAR_ESTADO</item>
+        <item>ATRIBUTO.CREAR</item><item>ATRIBUTO.EDITAR</item><item>CATEGORIA.ASIGNAR_ATRIBUTO</item><item>CATEGORIA.RETIRAR_ATRIBUTO</item>
+        <item>IMAGEN.CONSULTAR</item><item>IMAGEN.CARGAR</item><item>IMAGEN.RETIRAR</item>
+        <item>KARDEX.CONSULTAR_TODOS</item><item>INVENTARIO.REGISTRAR_ENTRADA_INICIAL</item><item>INVENTARIO.REGISTRAR_ABASTECIMIENTO</item>
+        <item>INVENTARIO.REGISTRAR_SALIDA_ALMACEN</item><item>INVENTARIO.REGISTRAR_AJUSTE</item><item>INVENTARIO.COMPENSAR_MOVIMIENTO</item>
+        <item>VENTAS.REGISTRAR_SALIDA</item><item>DASHBOARD.CONSULTAR</item><item>REPORTES.CONSULTAR_STOCK</item>
+        <item>REPORTES.CONSULTAR_MOVIMIENTOS</item><item>AUDITORIA.CONSULTAR</item>
+        <item>NEGOCIO.EDITAR</item><item>USUARIOS.CONSULTAR</item><item>USUARIOS.APROBAR</item>
+        <item>USUARIOS.RECHAZAR</item><item>USUARIOS.ASIGNAR_ROL</item><item>USUARIOS.SUSPENDER</item>
+        <item>USUARIOS.REACTIVAR</item>
+    </string-array>
+    <string-array name="permission_labels">
+        <item>Consultar el catálogo</item><item>Consultar existencias</item><item>Consultar movimientos propios</item>
+        <item>Consultar los datos del negocio</item><item>Cambiar preferencias del dispositivo</item>
+        <item>Crear productos</item><item>Editar productos</item><item>Activar o desactivar productos</item>
+        <item>Crear categorías</item><item>Editar categorías</item><item>Activar o desactivar categorías</item>
+        <item>Crear atributos</item><item>Editar atributos</item><item>Asignar atributos a categorías</item><item>Retirar atributos de categorías</item>
+        <item>Ver imágenes de productos</item><item>Cargar imágenes</item><item>Retirar imágenes</item>
+        <item>Consultar todo el kardex</item><item>Registrar stock inicial</item><item>Registrar entradas por abastecimiento</item>
+        <item>Registrar salidas de almacén</item><item>Registrar ajustes</item><item>Compensar movimientos</item>
+        <item>Registrar salidas por venta</item><item>Consultar Dashboard</item><item>Consultar reportes de existencias</item>
+        <item>Consultar reportes de movimientos</item><item>Consultar auditoría</item>
+        <item>Editar el perfil del negocio</item><item>Consultar trabajadores</item><item>Aprobar trabajadores</item>
+        <item>Rechazar solicitudes de trabajadores</item><item>Asignar roles a trabajadores</item><item>Suspender trabajadores</item>
+        <item>Reactivar trabajadores</item>
+    </string-array>
+    <string name="permission_dependency">%1$s: «%2$s» requiere «%3$s».</string>
+</resources>

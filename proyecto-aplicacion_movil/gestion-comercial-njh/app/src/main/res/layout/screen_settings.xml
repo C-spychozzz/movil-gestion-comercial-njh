@@ -1,0 +1,13 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView android:id="@+id/business" style="@style/NjhSection" />
+        <TextView android:id="@+id/address" style="@style/NjhText" />
+        <TextView android:id="@+id/phone" style="@style/NjhText" />
+        <TextView android:id="@+id/coordinates" style="@style/NjhText" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/map" style="@style/NjhSecondary"
+            android:text="@string/store_location" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/edit" style="@style/NjhSecondary"
+            android:text="@string/edit_business" />
+    </LinearLayout>
+</ScrollView>

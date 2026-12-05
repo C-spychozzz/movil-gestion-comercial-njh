@@ -1,0 +1,19 @@
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/gap"
+    android:clickable="true" android:focusable="true" android:minHeight="@dimen/touch"
+    app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardElevation="0dp" app:strokeWidth="0dp">
+    <LinearLayout style="@style/NjhBody" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/photo" android:layout_width="@dimen/touch" android:layout_height="@dimen/touch"
+            android:padding="@dimen/gap" android:src="@drawable/njh_inventory_2" android:scaleType="fitCenter"
+            android:background="?attr/colorSurfaceContainerHigh" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginStart="@dimen/gap" android:orientation="vertical">
+            <TextView android:id="@+id/name" style="@style/NjhText" android:textColor="?attr/colorOnSurface"
+                android:textSize="@dimen/body_size" android:textStyle="bold" tools:text="@string/preview_product" />
+            <TextView android:id="@+id/sku" style="@style/NjhText" tools:text="@string/preview_sku" />
+            <TextView android:id="@+id/stock" style="@style/NjhText" android:textColor="@color/njh_on_stock"
+                tools:text="@string/preview_stock" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

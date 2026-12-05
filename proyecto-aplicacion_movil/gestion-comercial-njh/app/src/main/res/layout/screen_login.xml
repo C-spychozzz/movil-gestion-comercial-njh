@@ -1,0 +1,33 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools" style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody" android:gravity="top">
+        <include android:id="@+id/brand" layout="@layout/brand_signature" />
+        <LinearLayout android:id="@+id/sign_in_form" style="@style/NjhBody" android:padding="0dp"
+            android:visibility="gone" tools:visibility="visible">
+            <TextView style="@style/NjhHeading" android:text="@string/login" />
+            <TextView style="@style/NjhText" android:text="@string/required_fields" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/email_field" style="@style/NjhField" android:hint="@string/email">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/email"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textEmailAddress" android:autofillHints="username" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/password_field" style="@style/NjhField" android:hint="@string/password"
+                app:endIconMode="password_toggle" app:endIconDrawable="@drawable/njh_password_visibility"
+                app:errorIconDrawable="@null">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/password"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textPassword" android:autofillHints="password" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/sign_in" style="@style/NjhAction"
+                android:layout_marginTop="@dimen/section" android:text="@string/login" app:icon="@drawable/njh_login"
+                app:iconGravity="textStart" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/register"
+                style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="@dimen/touch"
+                android:text="@string/create_account" android:visibility="gone" />
+        </LinearLayout>
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/NjhSecondary"
+            android:text="@string/refresh" android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

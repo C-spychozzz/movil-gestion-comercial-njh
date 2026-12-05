@@ -1,0 +1,11 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    style="@style/NjhScroll" tools:context=".MainActivity">
+    <LinearLayout style="@style/NjhBody">
+        <TextView style="@style/NjhHeading" android:text="@string/audit_event" />
+        <TextView android:id="@+id/action" style="@style/NjhSection" tools:text="@string/preview_event" />
+        <TextView android:id="@+id/reference" style="@style/NjhText" tools:text="@string/preview_product" />
+        <TextView android:id="@+id/author" style="@style/NjhText" tools:text="@string/preview_owner" />
+        <TextView android:id="@+id/time" style="@style/NjhText" />
+        <TextView android:id="@+id/status" style="@style/NjhNotice" android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>
