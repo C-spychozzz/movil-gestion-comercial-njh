@@ -4,3 +4,9 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Bases de datos y respaldos locales
+*.mdf
+*.ldf
+*.bak
+*.bacpac

@@ -17,6 +17,8 @@ proyecto-final\
 │       └── app\
 └── proyecto-web_api-gestcom-njh\
     ├── proyecto-web_api-gestcom-njh.slnx  # Abrir en Visual Studio Community 2026
+    ├── iniciar-local.ps1
+    ├── docs\
     └── api-gestion-comercial-njh\
 ```
 
@@ -38,13 +40,13 @@ En cada PC Windows necesitas el SDK de .NET 10, SQL Server Express LocalDB, Andr
 3. En PowerShell, desde la raíz del repositorio, ejecuta:
 
    ```powershell
-   .\iniciar-local.ps1
+   .\proyecto-web_api-gestcom-njh\iniciar-local.ps1
    ```
 
-   El script toma el proyecto Firebase del archivo Android, aplica las migraciones a la LocalDB `NJH_ValidacionLocal`, configura `adb reverse` e inicia la API en `http://127.0.0.1:5044`. Si hay varios dispositivos, selecciona uno con `.\iniciar-local.ps1 -Dispositivo emulator-5554`, sustituyendo el ID por el que muestra `adb devices`.
+   El script toma el proyecto Firebase del archivo Android, aplica las migraciones a la LocalDB `NJH_ValidacionLocal`, configura `adb reverse` e inicia la API en `http://127.0.0.1:5044`. Si hay varios dispositivos, añade `-Dispositivo <id>` al comando. Consulta los ID con `adb devices`.
 4. Cuando la consola indique que la API está escuchando, déjala abierta y pulsa **Run** en Android Studio. La [consulta de estado](http://127.0.0.1:5044/api/v1/configuracion/inicial/estado) debe devolver `REGISTRO_HABILITADO` en una base nueva. La primera cuenta con correo verificado que complete el alta recibe `PROPIETARIO` sin configurar un UID. Si el correo ya está registrado en ese mismo proyecto Firebase, usa **Retomar registro**.
 
-Para iniciar solo la API, usa `.\iniciar-local.ps1 -SoloApi`. Si reinicias el emulador mientras la API sigue abierta, puedes restablecer el túnel con `adb -s <id-del-dispositivo> reverse tcp:5044 tcp:5044`.
+Para iniciar solo la API, añade `-SoloApi` al comando. Si reinicias el emulador mientras la API sigue abierta, puedes restablecer el túnel con `adb -s <id-del-dispositivo> reverse tcp:5044 tcp:5044`.
 
 ## Problemas frecuentes
 
@@ -58,4 +60,4 @@ Para iniciar solo la API, usa `.\iniciar-local.ps1 -SoloApi`. Si reinicias el em
 
 Desde la raíz Android, ejecuta `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest` para compilar y ejecutar las pruebas JVM. Desde la raíz de la API, ejecuta `dotnet build .\proyecto-web_api-gestcom-njh.slnx` para comprobar la compilación de la solución.
 
-Consulta el [contrato del primer recorrido](docs/contrato-primer-recorrido.md) para implementar y verificar el acceso, catálogo y kardex. La especificación completa se mantiene en las notas del proyecto.
+Consulta la [guía del primer recorrido](proyecto-web_api-gestcom-njh/docs/ejecucion-primer-recorrido.md) y el [contrato de la API](proyecto-web_api-gestcom-njh/docs/contrato-primer-recorrido.md) para verificar el acceso, el catálogo y el kardex. La especificación completa se mantiene en las notas del proyecto.
