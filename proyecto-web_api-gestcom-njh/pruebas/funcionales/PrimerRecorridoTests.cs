@@ -487,6 +487,14 @@ public class PrimerRecorridoTests
                 dia => Assert.Equal(0, dia.GetProperty("cantidad").GetInt32()));
 
             var pdf = new { idSolicitud = Guid.NewGuid(), tipoReporte = "STOCK", idProducto = id };
+            var sinMovimientos = await Post("reportes/pdf", new
+            {
+                idSolicitud = Guid.NewGuid(), tipoReporte = "MOVIMIENTOS", idProducto = id, desde = "1900-01-01", hasta = "1900-01-31"
+            }, HttpStatusCode.UnprocessableEntity);
+            Assert.Equal("REPORTE_SIN_DATOS", sinMovimientos.GetProperty("codigo").GetString());
+            var sinStock = await Post("reportes/pdf", pdf with { idSolicitud = Guid.NewGuid(), idProducto = long.MaxValue },
+                HttpStatusCode.UnprocessableEntity);
+            Assert.Equal("REPORTE_SIN_DATOS", sinStock.GetProperty("codigo").GetString());
             var generado = await Post("reportes/pdf", pdf, HttpStatusCode.Created);
             var idPdf = generado.GetProperty("idReportePdf").GetInt64();
             Assert.Equal("%PDF-", remota.CabeceraPdf);

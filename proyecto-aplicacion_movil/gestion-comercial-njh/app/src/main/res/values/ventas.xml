@@ -1,5 +1,7 @@
 <resources>
     <string name="report_open_pdf">Abrir PDF</string>
+    <string name="report_no_pdf">No hay datos para el PDF</string>
+    <string name="report_no_pdf_help">Cambia los filtros para encontrar registros antes de abrir el PDF.</string>
     <string name="report_pdf_unavailable">No se pudo abrir el PDF.</string>
     <string name="sale_new">Nueva venta</string>
     <string name="sale_product">Producto</string>

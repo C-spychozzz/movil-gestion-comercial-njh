@@ -24,6 +24,7 @@ import androidx.core.location.LocationManagerCompat;
 import androidx.core.os.CancellationSignal;
 
 import com.example.gestion_comercial_njh.databinding.*;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.camera.CameraPosition;
@@ -135,11 +136,17 @@ final class VistasConsultas {
         Long[] producto = {e.productoReporte};
         String[] fechas = {e.desdeReporte, e.hastaReporte};
         b.mode.check(e.modoStock ? R.id.report_stock : R.id.report_movements);
+        Runnable actualizarPdf = () -> {
+            boolean stock = b.mode.getCheckedRadioButtonId() == R.id.report_stock;
+            b.exportPdf.setEnabled(vm.puedeExportarReporte(stock, producto[0],
+                    stock ? null : fechas[0], stock ? null : fechas[1]));
+        };
         Runnable aplicarFiltros = () -> {
             boolean stock = b.mode.getCheckedRadioButtonId() == R.id.report_stock;
             boolean invertido = !stock && fechas[0] != null && fechas[1] != null && fechas[0].compareTo(fechas[1]) > 0;
             aviso(b.filterError, invertido ? R.string.date_range_error : 0);
             if (!invertido) vm.filtrosReporte(stock, producto[0], stock ? null : fechas[0], stock ? null : fechas[1]);
+            actualizarPdf.run();
         };
         b.product.setOnItemClickListener((p, v, i, id) -> {
             producto[0] = ids.get(i);
@@ -166,7 +173,11 @@ final class VistasConsultas {
                 aviso(b.filterError, R.string.date_range_error);
                 return;
             }
-            vm.reportePdf(stock, producto[0], stock ? null : fechas[0], stock ? null : fechas[1], vista::abrirPdf);
+            vm.reportePdf(stock, producto[0], stock ? null : fechas[0], stock ? null : fechas[1], vista::abrirPdf, () -> {
+                if (vista.isFinishing() || vista.isDestroyed()) return;
+                new MaterialAlertDialogBuilder(vista).setTitle(R.string.report_no_pdf)
+                        .setMessage(R.string.report_no_pdf_help).setPositiveButton(android.R.string.ok, null).show();
+            });
         });
         b.clear.setOnClickListener(v -> {
             producto[0] = null;
@@ -202,7 +213,7 @@ final class VistasConsultas {
             String seleccionado = nombres.get(Math.max(0, ids.indexOf(producto[0])));
             if (!seleccionado.contentEquals(b.product.getText())) b.product.setText(seleccionado, false);
             visible(b.productBox, ids.size() > 1);
-            b.exportPdf.setEnabled(disponible && !e.ocupado);
+            actualizarPdf.run();
             b.clear.setEnabled(disponible && !e.ocupado);
             visible(b.progress, disponible && e.ocupado);
             var filas = new ArrayList<List<String>>();

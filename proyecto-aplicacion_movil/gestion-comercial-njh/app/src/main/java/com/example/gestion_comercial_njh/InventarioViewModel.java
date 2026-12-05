@@ -585,10 +585,21 @@ public final class InventarioViewModel extends AndroidViewModel {
         });
     }
 
-    void reportePdf(boolean stock, Long producto, String desde, String hasta, java.util.function.Consumer<String> abrir) {
-        if (estado.ocupado || !estado.enLinea || (stock
-                ? !estado.permite("REPORTES.CONSULTAR_STOCK") || !estado.permite(STOCK)
-                : !estado.permite("REPORTES.CONSULTAR_MOVIMIENTOS"))) return;
+    boolean puedeExportarReporte(boolean stock, Long producto, String desde, String hasta) {
+        if (estado.pantalla != Pantalla.REPORTES || estado.ocupado || !estado.enLinea || estado.errorReporte ||
+                !estado.filtroAplicado || estado.modoStock != stock ||
+                !java.util.Objects.equals(estado.productoReporte, producto) ||
+                !java.util.Objects.equals(estado.desdeReporte, desde) ||
+                !java.util.Objects.equals(estado.hastaReporte, hasta)) return false;
+        return stock ? estado.permite("REPORTES.CONSULTAR_STOCK") && estado.permite(STOCK) &&
+                estado.reporteStock != null && !estado.reporteStock.isEmpty()
+                : estado.permite("REPORTES.CONSULTAR_MOVIMIENTOS") &&
+                estado.reporteMovimientos != null && !estado.reporteMovimientos.isEmpty();
+    }
+
+    void reportePdf(boolean stock, Long producto, String desde, String hasta, java.util.function.Consumer<String> abrir,
+                    Runnable avisarSinDatos) {
+        if (!puedeExportarReporte(stock, producto, desde, hasta)) return;
         String tipo = stock ? "STOCK" : "MOVIMIENTOS";
         if (solicitudReportePdf == null || !solicitudReportePdf.coincide(tipo, producto, desde, hasta))
             solicitudReportePdf = new SolicitudReportePdf(UUID.randomUUID().toString(), tipo, producto, desde, hasta);
@@ -599,7 +610,19 @@ public final class InventarioViewModel extends AndroidViewModel {
                 solicitudReportePdf = null;
                 if (estado.pantalla == Pantalla.REPORTES) abrir.accept(url);
             };
-        }, e -> estado.error = e);
+        }, error -> {
+            if ("REPORTE_SIN_DATOS".equals(error)) {
+                solicitudReportePdf = null;
+                if (estado.pantalla == Pantalla.REPORTES && solicitud.coincide(estado.modoStock ? "STOCK" : "MOVIMIENTOS",
+                        estado.productoReporte, estado.desdeReporte, estado.hastaReporte)) {
+                    if (stock) estado.reporteStock = Collections.emptyList();
+                    else estado.reporteMovimientos = Collections.emptyList();
+                    estado.cursorReporte = null;
+                    actualizarReporte(false);
+                    avisarSinDatos.run();
+                }
+            } else estado.error = error;
+        });
     }
 
     void eventos(boolean mas) {

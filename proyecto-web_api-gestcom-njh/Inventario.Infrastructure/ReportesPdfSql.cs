@@ -21,6 +21,7 @@ public sealed partial class InventarioSql
         string filtros = JsonSerializer.Serialize(new { entrada.IdProducto, entrada.Desde, entrada.Hasta });
         var bloqueo = $"reporte-pdf:{entrada.IdSolicitud:D}";
         bool nuevo;
+        byte[]? preparado = null;
         await using (var reserva = await db.Database.BeginTransactionAsync(ct))
         {
             await Bloquear(bloqueo, ct);
@@ -31,8 +32,12 @@ public sealed partial class InventarioSql
             nuevo = anterior is null;
             if (nuevo)
             {
-                db.Add(new ReportePdf(acceso.IdUsuario, entrada.IdSolicitud, tipo, filtros, "PENDIENTE",
-                    imagenStorage.Referencia(bucket, $"documentos/reportes/{Guid.NewGuid():D}.pdf"), DateTime.UtcNow));
+                var registro = new ReportePdf(acceso.IdUsuario, entrada.IdSolicitud, tipo, filtros, "PENDIENTE",
+                    imagenStorage.Referencia(bucket, $"documentos/reportes/{Guid.NewGuid():D}.pdf"), DateTime.UtcNow);
+                var (pdf, problema) = await RenderizarReporte(entrada, registro, ct);
+                if (problema is not null) return Respuesta.Error(422, problema);
+                preparado = pdf;
+                db.Add(registro);
                 await db.SaveChangesAsync(ct);
             }
             await reserva.CommitAsync(ct);
@@ -47,10 +52,13 @@ public sealed partial class InventarioSql
             var (bucketObjeto, ruta) = imagenStorage.Ubicacion(reporte.ReferenciaStorage);
             if (await imagenStorage.Huella(bucketObjeto, ruta, ct) is null)
             {
-                var contenido = await RenderizarReporte(entrada, reporte, ct);
-                if (contenido is null || contenido.Length > MaximoImagen)
-                    return Respuesta.Error(422, "REPORTE_DEMASIADO_AMPLIO");
-                await imagenStorage.Subir(bucketObjeto, ruta, contenido, "application/pdf", ct);
+                if (preparado is null)
+                {
+                    var (pdf, problema) = await RenderizarReporte(entrada, reporte, ct);
+                    if (problema is not null) return Respuesta.Error(422, problema);
+                    preparado = pdf;
+                }
+                await imagenStorage.Subir(bucketObjeto, ruta, preparado!, "application/pdf", ct);
             }
         }
         catch (HttpRequestException)
@@ -94,7 +102,8 @@ public sealed partial class InventarioSql
         x.IdReportePdf, x.IdSolicitud, x.TipoReporte, x.Estado, x.GeneradoEnUtc
     };
 
-    private async Task<byte[]?> RenderizarReporte(SolicitudReportePdf entrada, ReportePdf reporte, CancellationToken ct)
+    private async Task<(byte[]? Pdf, string? Problema)> RenderizarReporte(
+        SolicitudReportePdf entrada, ReportePdf reporte, CancellationToken ct)
     {
         var notas = new List<string> { $"Solicitado: {reporte.SolicitadoEnUtc:yyyy-MM-dd HH:mm} UTC" };
         if (entrada.IdProducto is long producto) notas.Add($"Producto: {producto}");
@@ -105,11 +114,11 @@ public sealed partial class InventarioSql
             var filas = await db.Set<Producto>().Where(p => p.EstaActivo &&
                 (entrada.IdProducto == null || p.IdProducto == entrada.IdProducto))
                 .OrderBy(p => p.IdProducto).Take(MaxFilasReportePdf + 1).ToArrayAsync(ct);
-            if (filas.Length > MaxFilasReportePdf) return null;
-            if (filas.Length == 0) notas.Add("No hay existencias para los filtros seleccionados.");
-            return DocumentosPdf.Crear("Existencias confirmadas", notas, ["SKU", "Producto", "Stock", "Mínimo"],
+            if (filas.Length == 0) return (null, "REPORTE_SIN_DATOS");
+            if (filas.Length > MaxFilasReportePdf) return (null, "REPORTE_DEMASIADO_AMPLIO");
+            return LimitarPdf(DocumentosPdf.Crear("Existencias confirmadas", notas, ["SKU", "Producto", "Stock", "Mínimo"],
                 [3.7, 8, 2.8, 2.8], filas.Select(p => new[] { p.Sku, p.Nombre,
-                    p.StockActual.ToString(CultureInfo.InvariantCulture), p.StockMinimo.ToString(CultureInfo.InvariantCulture) }));
+                    p.StockActual.ToString(CultureInfo.InvariantCulture), p.StockMinimo.ToString(CultureInfo.InvariantCulture) })));
         }
         var inicio = entrada.Desde?.ToDateTime(TimeOnly.MinValue);
         var cierre = entrada.Hasta?.ToDateTime(TimeOnly.MaxValue);
@@ -119,11 +128,14 @@ public sealed partial class InventarioSql
                 (cierre == null || x.Movimiento.FechaHoraUtc <= cierre))
             .OrderByDescending(x => x.Movimiento.FechaHoraUtc).ThenByDescending(x => x.Movimiento.IdKardex)
             .Take(MaxFilasReportePdf + 1).ToArrayAsync(ct);
-        if (movimientos.Length > MaxFilasReportePdf) return null;
-        if (movimientos.Length == 0) notas.Add("No hay movimientos para los filtros seleccionados.");
-        return DocumentosPdf.Crear("Movimientos confirmados", notas, ["Fecha UTC", "Producto", "Concepto", "Cantidad"],
+        if (movimientos.Length == 0) return (null, "REPORTE_SIN_DATOS");
+        if (movimientos.Length > MaxFilasReportePdf) return (null, "REPORTE_DEMASIADO_AMPLIO");
+        return LimitarPdf(DocumentosPdf.Crear("Movimientos confirmados", notas, ["Fecha UTC", "Producto", "Concepto", "Cantidad"],
             [3.4, 5.9, 5.3, 2.7], movimientos.Select(x => new[] { $"{x.Movimiento.FechaHoraUtc:yyyy-MM-dd HH:mm}",
                 $"{x.Producto} ({x.Sku})", x.Concepto.Replace('_', ' '), (x.Tipo == "ENTRADA"
-                    ? x.Movimiento.Cantidad : -x.Movimiento.Cantidad).ToString(CultureInfo.InvariantCulture) }));
+                    ? x.Movimiento.Cantidad : -x.Movimiento.Cantidad).ToString(CultureInfo.InvariantCulture) })));
     }
+
+    private static (byte[]? Pdf, string? Problema) LimitarPdf(byte[] pdf) =>
+        pdf.Length > MaximoImagen ? (null, "REPORTE_DEMASIADO_AMPLIO") : (pdf, null);
 }

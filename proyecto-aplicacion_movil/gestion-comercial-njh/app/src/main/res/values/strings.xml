@@ -147,8 +147,11 @@
     <string name="product_detail">Detalle de producto</string>
     <string name="confirmed_stock">Stock confirmado</string>
     <string name="stock_units">%1$d unidades</string>
-    <string name="stock_zero">0 unidades · Agotado</string>
-    <string name="stock_low">%1$d unidades · Stock bajo</string>
+    <string name="stock_zero">0 unidades (agotado)</string>
+    <string name="stock_low">%1$d unidades (stock bajo)</string>
+    <string name="stock_depleted">Agotado</string>
+    <string name="stock_sku">SKU: %1$s</string>
+    <string name="stock_category">Categoría: %1$s</string>
     <string name="stock_missing">Stock no disponible</string>
     <string name="sku_category">SKU %1$s · %2$s</string>
     <string name="register_movement">Registrar movimiento</string>

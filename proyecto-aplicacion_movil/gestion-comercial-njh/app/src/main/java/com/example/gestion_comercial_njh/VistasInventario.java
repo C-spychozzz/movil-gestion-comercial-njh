@@ -277,6 +277,7 @@ final class VistasInventario {
                 aviso(b.notice, R.string.no_access);
                 visible(b.name, false);
                 visible(b.sku, false);
+                visible(b.productCategory, false);
                 visible(b.stockCard, false);
                 visible(b.register, false);
                 visible(b.history, false);
@@ -291,9 +292,15 @@ final class VistasInventario {
             visible(b.name, true);
             visible(b.sku, true);
             b.name.setText(p.nombre);
-            b.sku.setText(sku(p));
+            b.sku.setText(vista.getString(R.string.stock_sku, p.sku));
+            visible(b.productCategory, p.categoria != null);
+            if (p.categoria != null) b.productCategory.setText(vista.getString(R.string.stock_category, p.categoria.nombre));
             visible(b.stockCard, e.permite(STOCK));
-            b.stock.setText(stock(p));
+            visible(b.stock, p.stockConfirmado != null);
+            if (p.stockConfirmado != null) b.stock.setText(vista.getString(R.string.stock_units, p.stockConfirmado));
+            aviso(b.stockState, p.stockConfirmado == null ? R.string.stock_missing
+                    : p.stockConfirmado == 0 ? R.string.stock_depleted
+                    : p.stockConfirmado <= p.stockMinimo ? R.string.dashboard_stock_low : 0);
             visible(b.stockTime, e.copia.obtenida != null);
             if (e.copia.obtenida != null) b.stockTime.setText(vista.getString(R.string.updated, fecha(e.copia.obtenida)));
             boolean ventas = "VENTAS".equals(e.destino);
